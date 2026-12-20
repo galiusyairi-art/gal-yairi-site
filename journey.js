@@ -26,37 +26,124 @@
   function silhouette(src, col) { const [c, x] = makeCanvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; }
   function mix(a, b, t) { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); return "#" + [16, 8, 0].map(s => Math.round(lerp((pa >> s) & 255, (pb >> s) & 255, t)).toString(16).padStart(2, "0")).join(""); }
 
-  /* ---------- Sound: small WebAudio chiptune effects ---------- */
-  let ac = null, muted = false;
-  try { muted = localStorage.getItem("gy-mute") === "1"; } catch {}
-  function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } } if (ac && ac.state === "suspended") ac.resume(); return ac; }
-  function tone(f1, f2, dur, type = "square", vol = .06, delay = 0) {
-    const a = audio(); if (!a || muted) return;
-    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  /* ---------- Audio: chiptune sound effects + background music ---------- */
+  let ac = null, sfxBus = null, musBus = null, sfxOn = true, musOn = true;
+  try { sfxOn = localStorage.getItem("gy-sfx") !== "0"; musOn = localStorage.getItem("gy-music") !== "0"; } catch {}
+  const PULSE = {};
+  function audio() {
+    if (!ac) { try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? 1 : 0; sfxBus.connect(ac.destination);
+      musBus = ac.createGain(); musBus.gain.value = musOn ? .55 : 0; musBus.connect(ac.destination);
+      for (const d of [.125, .25, .5]) { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) im[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * d); PULSE[d] = ac.createPeriodicWave(re, im); }
+    } catch { ac = null; } }
+    if (ac && ac.state === "suspended") ac.resume();
+    return ac;
+  }
+  function osc(type, bus, f1, f2, t, dur, vol) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    if (PULSE[type]) o.setPeriodicWave(PULSE[type]); else o.type = type;
+    o.frequency.setValueAtTime(f1, t); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.setValueAtTime(vol, t + Math.max(.006, dur * .7)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + .03);
+  }
+  let noiseBuf = null;
+  function noiseHit(bus, t, dur, vol, hp = 0) {
+    if (!noiseBuf) { const n = ac.sampleRate; noiseBuf = ac.createBuffer(1, n, n); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = noiseBuf;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+    let node = s; if (hp) { const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; s.connect(f); node = f; }
+    node.connect(g).connect(bus); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
   }
-  function noise(dur, vol = .08) {
-    const a = audio(); if (!a || muted) return;
-    const n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(a.destination); s.start();
-  }
+  const tone = (f1, f2, dur, type = .5, vol = .06, delay = 0) => { if (!audio()) return; osc(type, sfxBus, f1, f2, ac.currentTime + delay, dur, vol); };
+  const noise = (dur, vol = .08, hp = 0, delay = 0) => { if (!audio()) return; noiseHit(sfxBus, ac.currentTime + delay, dur, vol, hp); };
+  const arp = (notes, step, type = .25, vol = .05, len = .12) => notes.forEach((f, i) => tone(f, f, len, type, vol, i * step));
   const sfx = {
-    jump: () => tone(260, 620, .14, "square", .04),
-    gem: () => { tone(988, 988, .07, "square", .04); tone(1319, 1319, .12, "square", .04, .07); },
-    relic: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .16, "square", .05, i * .09)),
-    shoot: () => tone(1200, 400, .05, "square", .014),
-    missile: () => tone(300, 900, .2, "sawtooth", .03),
-    hit: () => noise(.08, .05),
-    hurt: () => { tone(400, 90, .3, "sawtooth", .07); noise(.2, .08); },
-    boom: () => { noise(.6, .14); tone(120, 40, .6, "triangle", .12); },
-    power: () => [660, 880, 1100].forEach((f, i) => tone(f, f * 1.01, .1, "triangle", .07, i * .06)),
-    step: () => tone(90, 70, .03, "triangle", .015),
-    ship: () => tone(80, 400, 1.4, "sawtooth", .035),
-    bossHit: () => tone(180, 120, .05, "square", .015),
+    jump: () => tone(240, 660, .13, .25, .045),
+    land: () => { tone(110, 60, .06, "triangle", .07); noise(.04, .03, 2000); },
+    step: () => noise(.025, .018, 4000),
+    gem: () => { tone(988, 988, .07, .25, .045); tone(1319, 1319, .14, .25, .045, .07); },
+    card: () => { tone(659, 659, .09, "triangle", .07); tone(988, 988, .16, "triangle", .07, .09); },
+    world: () => arp([392, 523, 659, 784, 1047], .07, .25, .05, .14),
+    relic: () => { arp([523, 659, 784, 1047, 1319, 1568], .08, .25, .05, .18); tone(262, 262, .6, "triangle", .08, .1); },
+    pod: () => { tone(70, 220, 1.5, "sawtooth", .03); noise(1.4, .025, 800); },
+    liftoff: () => { tone(90, 500, 1.2, "sawtooth", .045); noise(1.2, .05, 300); },
+    roar: () => { tone(160, 50, 1.2, "sawtooth", .09); tone(110, 40, 1.2, .125, .06, .1); noise(.9, .06, 200); },
+    shoot: () => tone(1400, 500, .05, .125, .016),
+    missile: () => { tone(300, 900, .22, "sawtooth", .03); noise(.25, .03, 1500); },
+    paper: () => noise(.12, .025, 3000),
+    ink: () => tone(500, 140, .12, .5, .025),
+    tape: () => arp([880, 740, 620], .04, .125, .025, .06),
+    bossHit: () => tone(200, 130, .045, .5, .014),
+    drop: () => arp([1047, 1319, 1568], .05, .125, .03, .07),
+    power: () => arp([660, 880, 1100, 1320], .05, "triangle", .08, .1),
+    hurt: () => { tone(420, 90, .3, "sawtooth", .07); noise(.22, .08); },
+    boom: () => { noise(.7, .15); tone(130, 35, .7, "triangle", .13); },
+    pop: () => { noise(.12, .07); tone(200, 60, .15, "triangle", .06); },
+    gameOver: () => arp([523, 494, 466, 440, 392, 349, 330, 262], .14, .5, .05, .18),
+    victory: () => { arp([523, 523, 523, 659, 784, 659, 784, 1047], .11, .25, .055, .16); [262, 330, 392].forEach(f => tone(f, f, 1.1, "triangle", .06, .88)); },
+    ui: () => tone(880, 1320, .05, .25, .03),
   };
+
+  /* Music: a tiny tracker. One token per step: note, "-" hold, "." rest. Chords join notes with "+". */
+  const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function freq(n) { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); if (!m) return 0; const semi = NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (+m[3] + 1) * 12; return 440 * Math.pow(2, (semi - 69) / 12); }
+  function voice(str, type, vol, mult = .92) {
+    const tok = str.replace(/\|/g, " ").trim().split(/\s+/), ev = [];
+    tok.forEach((t, i) => { if (t === "-" || t === ".") return; let len = 1; while (tok[i + len] === "-") len++; ev[i] = { f: t.split("+").map(freq), len }; });
+    return { ev, n: tok.length, type, vol, mult };
+  }
+  const SONGS = {
+    jungle: { bpm: 132, spb: 2, voices: [
+      voice("E5 G5 A5 - G5 E5 D5 C5 | D5 E5 G5 - E5 - D5 - | E5 G5 A5 - C6 A5 G5 E5 | D5 - C5 - . . G4 - | E5 G5 A5 - G5 E5 D5 C5 | D5 E5 G5 - A5 - G5 - | C6 - A5 G5 E5 - D5 E5 | C5 - - - . . . .", .25, .05),
+      voice("C3 . C3 G2 C3 . C3 G2 | F2 . F2 C3 F2 . G2 . | A2 . A2 E3 A2 . A2 E3 | G2 . G2 D3 G2 . G2 B2 | C3 . C3 G2 C3 . C3 G2 | F2 . F2 C3 F2 . G2 . | A2 . A2 E3 F2 . G2 . | C3 . G2 . C3 . . .", "triangle", .11, .8) ],
+      drums: "k h s h k k s h" },
+    glacier: { bpm: 96, spb: 2, voices: [
+      voice("A4 C5 E5 A5 E5 C5 A4 C5 | F4 A4 C5 F5 C5 A4 F4 A4 | C5 E5 G5 C6 G5 E5 C5 E5 | G4 B4 D5 G5 D5 B4 G4 B4", .125, .028, .9),
+      voice("E6 - - - D6 - C6 - | A5 - - - - - . . | G5 - - - C6 - B5 - | D6 - - - - - . .", "triangle", .06),
+      voice("A2 - - - - - - - | F2 - - - - - - - | C3 - - - - - - - | G2 - - - - - - -", "triangle", .1) ],
+      drums: "k . . . h . . . . . h . k . h ." },
+    cyber: { bpm: 126, spb: 2, voices: [
+      voice("B4 - E5 - G5 - F#5 E5 | . . E5 - D5 - B4 - | D5 - G5 - B5 - A5 G5 | F#5 - - - . . . . | B4 - E5 - G5 - B5 - | C6 - B5 - A5 - G5 - | A5 - G5 - F#5 - D5 - | E5 - - - . . . .", .25, .045),
+      voice("E2 E3 E2 E3 E2 E3 E2 E3 | C2 C3 C2 C3 C2 C3 C2 C3 | G2 G3 G2 G3 G2 G3 G2 G3 | D2 D3 D2 D3 B1 B2 B1 B2 | E2 E3 E2 E3 E2 E3 E2 E3 | C2 C3 C2 C3 C2 C3 C2 C3 | D2 D3 D2 D3 D2 D3 D2 D3 | E2 E3 E2 E3 B1 B2 B1 B2", .5, .05, .7) ],
+      drums: "k h s h k h s h k h s h k k s s" },
+    // Johann Strauss II, The Blue Danube (1866, public domain). 8-bit waltz arrangement.
+    vienna: { bpm: 168, spb: 1, voices: [
+      voice("D4 D4 F#4 | A4 - - | A5 A5 - | F#5 F#5 - | D4 D4 F#4 | A4 - - | A5 A5 - | G5 G5 - | C#4 C#4 E4 | B4 - - | B5 B5 - | G5 G5 - | C#4 C#4 E4 | B4 - - | B5 B5 - | F#5 F#5 -", .25, .05),
+      voice("D3 . . | D3 . . | D3 . . | D3 . . | D3 . . | D3 . . | A2 . . | A2 . . | A2 . . | A2 . . | A2 . . | A2 . . | A2 . . | A2 . . | D3 . . | D3 . .", "triangle", .12, .7),
+      voice(". F#4+A4 F#4+A4 | . F#4+A4 F#4+A4 | . F#4+A4 F#4+A4 | . F#4+A4 F#4+A4 | . F#4+A4 F#4+A4 | . F#4+A4 F#4+A4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . C#4+G4 C#4+G4 | . F#4+A4 F#4+A4 | . F#4+A4 F#4+A4", .125, .018, .5) ],
+      drums: "k h h" },
+    boss: { bpm: 160, spb: 2, voices: [
+      voice("D5 - F5 - A5 - G#5 A5 | Bb5 - A5 - F5 - D5 - | G5 - Bb5 - D6 - C6 Bb5 | A5 - - - C#6 - E6 - | D6 - A5 - F5 - D5 - | Bb5 - G5 - E5 - C#5 - | D5 - F5 - A5 - D6 - | C#6 - - - A5 - - -", .25, .045),
+      voice("D2 D2 D3 D2 C3 D2 A2 D2 | Bb1 Bb1 Bb2 Bb1 A2 Bb1 F2 Bb1 | G1 G1 G2 G1 F2 G1 D2 G1 | A1 A1 A2 A1 C#3 A2 E2 A1 | D2 D2 D3 D2 C3 D2 A2 D2 | Bb1 Bb1 Bb2 Bb1 A2 Bb1 F2 Bb1 | G1 G1 G2 G1 A1 A1 A2 A1 | A1 A2 A1 A2 C#2 E2 G2 A2", .5, .05, .7) ],
+      drums: "k h s h k k s h k h s h k s s s" },
+    victory: { bpm: 120, spb: 2, voices: [
+      voice("C5 E5 G5 C6 - - G5 - | A5 - F5 - C6 - - - | B5 - G5 - D6 - B5 - | C6 - - - - - . .", .25, .045),
+      voice("C3 - G2 - C3 - G2 - | F2 - C3 - F2 - C3 - | G2 - D3 - G2 - D3 - | C3 - G2 - C3 - . .", "triangle", .1) ], drums: "k . h . s . h ." },
+  };
+  const music = { song: null, name: "", step: 0, next: 0, gain: null, timer: null };
+  function playMusic(name) {
+    if (!audio() || music.name === name) return;
+    const old = music.gain; if (old) { old.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => old.disconnect(), 1500); }
+    music.name = name; music.song = SONGS[name] || null; music.step = 0; music.next = ac.currentTime + .1;
+    if (!music.song) { music.gain = null; return; }
+    music.gain = ac.createGain(); music.gain.gain.value = 0; music.gain.gain.setTargetAtTime(1, ac.currentTime, .3); music.gain.connect(musBus);
+    if (!music.timer) music.timer = setInterval(scheduleMusic, 25);
+  }
+  function stopMusic() { if (music.gain) { const g = music.gain; g.gain.setTargetAtTime(0, ac.currentTime, .1); setTimeout(() => g.disconnect(), 800); } music.gain = null; music.song = null; music.name = ""; clearInterval(music.timer); music.timer = null; }
+  function scheduleMusic() {
+    const s = music.song; if (!s || !ac) return;
+    const stepDur = 60 / s.bpm / s.spb;
+    while (music.next < ac.currentTime + .15) {
+      const t = music.next, i = music.step;
+      for (const v of s.voices) { const e = v.ev[i % v.n]; if (e) for (const f of e.f) if (f) osc(v.type, music.gain, f, f, t, stepDur * e.len * v.mult, v.vol); }
+      const d = s.drums.replace(/\s/g, ""), dc = d[i % d.length];
+      if (dc === "k") osc("triangle", music.gain, 150, 40, t, .12, .16);
+      if (dc === "s") noiseHit(music.gain, t, .1, .06, 1500);
+      if (dc === "h") noiseHit(music.gain, t, .03, .025, 6000);
+      music.next += stepDur; music.step++;
+    }
+  }
 
   /* ---------- Sprites ---------- */
   // Gal: dark hair, full beard, burgundy paisley shirt, navy trousers.
@@ -353,7 +440,7 @@
       relics: [false, false, false, false], gems: 0, worldSeen: -1, signs: new Set(), cut: null, ship: null, boss: null, shots: [], enemyShots: [], drops: [], startTime: performance.now() };
     hud.gemsT.textContent = level.gems.length; hud.gems.textContent = "0"; particles = []; cardTimer = 0;
     hud.boss.hidden = true; centerPanel(""); hud.card.classList.remove("show"); hud.toasts.innerHTML = "";
-    renderRelics(); renderHearts(); root.classList.remove("boss-mode"); $("#jgSkip").hidden = false;
+    renderRelics(); renderHearts(); root.classList.remove("boss-mode"); $("#jgSkip").hidden = false; music.name = "~";
   }
 
   /* ---------- Platform mode ---------- */
@@ -372,16 +459,16 @@
       for (const pl of level.plats) if (p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w && p.y <= pl.y + 1 && ny >= pl.y) { ny = pl.y; p.vy = 0; p.ground = true; }
       if (ny >= GROUND) { ny = GROUND; p.vy = 0; p.ground = true; }
     }
-    if (!was && p.ground) dust(p.x, ny, 4);
+    if (!was && p.ground) { dust(p.x, ny, 4); sfx.land(); }
     if (was && !p.ground && p.vy >= 0) p.coyote = .1;
     p.y = ny; p.x = clamp(p.x + p.vx * dt, 8, LEVEL_END - 20);
     const prevStep = Math.floor(p.anim / 14); p.anim += Math.abs(p.vx) * dt;
-    if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep && prevStep % 2) sfx.step();
+    if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep) sfx.step();
     S.cam = lerp(S.cam, clamp(p.x - W * .4, 0, LEVEL_END - W), Math.min(1, dt * 6));
 
     const wi = worldAt(p.x);
-    if (wi !== S.worldSeen) { S.worldSeen = wi; const w = WORLDS[wi]; banner(`World ${wi + 1}`, w.name, w.years); }
-    WORLDS.forEach((w, i) => w.milestones.forEach((m, j) => { const id = i + "-" + j; if (!S.signs.has(id) && p.x > w.x0 + m.x - 12) { S.signs.add(id); showCard(m, w); } }));
+    if (wi !== S.worldSeen) { S.worldSeen = wi; const w = WORLDS[wi]; banner(`World ${wi + 1}`, w.name, w.years); sfx.world(); playMusic(w.key); }
+    WORLDS.forEach((w, i) => w.milestones.forEach((m, j) => { const id = i + "-" + j; if (!S.signs.has(id) && p.x > w.x0 + m.x - 12) { S.signs.add(id); showCard(m, w); sfx.card(); } }));
     for (const g of level.gems) if (!g.got && Math.abs(g.x - p.x) < 11 && g.y > p.y - 30 && g.y < p.y + 6) {
       g.got = true; S.gems++; hud.gems.textContent = S.gems; const cols = WORLDS[g.world].gem; toast(g.label, cols[0]); sfx.gem();
       hud.gems.parentElement.classList.remove("bump"); void hud.gems.offsetWidth; hud.gems.parentElement.classList.add("bump");
@@ -421,12 +508,12 @@
   }
 
   /* ---------- Cut-scene: the pod lands, Gal boards, lift-off ---------- */
-  function startCutscene() { S.mode = "cutscene"; S.cut = { t: 0, x: WORLDS[3].relicX + 54, y: -30, lift: false }; sfx.ship(); hud.card.classList.remove("show"); $("#jgSkip").hidden = true; }
+  function startCutscene() { S.mode = "cutscene"; S.cut = { t: 0, x: WORLDS[3].relicX + 54, y: -30, lift: false }; sfx.pod(); playMusic(""); hud.card.classList.remove("show"); $("#jgSkip").hidden = true; }
   function updateCutscene(dt) {
     const c = S.cut, p = S.p; c.t += dt;
     if (c.t < 1.6) c.y = lerp(-30, GROUND - 13, 1 - Math.pow(1 - c.t / 1.6, 3));
     else if (c.t < 2.8) { c.y = GROUND - 13; if (Math.abs(p.x - c.x) > 2) { p.vx = Math.sign(c.x - p.x) * 60; p.x += p.vx * dt; p.face = Math.sign(p.vx); p.anim += 60 * dt; } else { p.vx = 0; p.hidden = true; } }
-    else { p.hidden = true; if (!c.lift) { c.lift = true; sfx.ship(); } c.y -= Math.pow(c.t - 2.8, 2) * 500 * dt + 20 * dt; }
+    else { p.hidden = true; if (!c.lift) { c.lift = true; sfx.liftoff(); } c.y -= Math.pow(c.t - 2.8, 2) * 500 * dt + 20 * dt; }
     S.cam = lerp(S.cam, clamp(c.x - W * .5, 0, LEVEL_END - W), dt * 3);
     if (c.t > 2.8) for (let i = 0; i < 3; i++) particles.push({ x: c.x + (Math.random() - .5) * 10, y: c.y + 10, vx: (Math.random() - .5) * 40, vy: 60 + Math.random() * 60, life: .4, c: i ? "#ffb347" : "#fff3b0", g: 0 });
     if (c.t > 4.3) startBoss();
@@ -447,7 +534,7 @@
     S.boss = { x: W / 2, y: -70, hp: BOSS_HP, t: 0, fan: 2, ink: 3.2, ring: 5, flash: 0, drop: 5, dead: false, deadT: 0, blink: 0 };
     S.shots = []; S.enemyShots = []; S.drops = []; particles = [];
     hud.boss.hidden = false; hud.bossBar.style.width = "100%"; renderHearts();
-    banner("Final boss", "The Bureaucraken", "It feeds on teachers' time. Hold Space to fire.", 3.4);
+    banner("Final boss", "The Bureaucraken", "It feeds on teachers' time. Hold Space to fire.", 3.4); sfx.roar(); setTimeout(() => open && S.mode.startsWith("boss") && playMusic("boss"), 900);
   }
   function stepStars(dt) { for (const st of stars) { st.y += st.z * 22 * dt; if (st.y > H) { st.y = 0; st.x = Math.random() * W; } } }
   function updateBoss(dt) {
@@ -467,21 +554,21 @@
       sh.y += sh.vy * dt;
       if (!b.dead && sh.x > b.x - 36 && sh.x < b.x + 36 && sh.y > b.y - 26 && sh.y < b.y + 42) { sh.dead = true; b.hp -= sh.missile ? 6 : 1; b.flash = .06; sfx.bossHit();
         for (let i = 0; i < (sh.missile ? 14 : 3); i++) particles.push({ x: sh.x, y: sh.y, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, life: .3, c: sh.missile ? "#ffb347" : "#f2d27a", g: 0 });
-        if (sh.missile) { sfx.hit(); shake = .12; } }
+        if (sh.missile) { sfx.pop(); shake = .12; } }
     }
     S.shots = S.shots.filter(sh => !sh.dead && sh.y > -10 && sh.y < H + 10 && (!sh.missile || sh.life > 0));
     b.flash -= dt; b.blink -= dt;
     if (!b.dead && s.alive) {
       const p2 = b.hp < BOSS_HP / 2;
       b.fan -= dt; b.ink -= dt; b.ring -= dt; b.drop -= dt;
-      if (b.fan <= 0) { b.fan = p2 ? 1.25 : 1.7; for (let i = -2; i <= 2; i++) { const a = Math.PI / 2 + i * .32, v = p2 ? 88 : 70; S.enemyShots.push({ x: b.x, y: b.y + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "paper", r: Math.random() * 6 }); } }
+      if (b.fan <= 0) { b.fan = p2 ? 1.25 : 1.7; for (let i = -2; i <= 2; i++) { const a = Math.PI / 2 + i * .32, v = p2 ? 88 : 70; S.enemyShots.push({ x: b.x, y: b.y + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "paper", r: Math.random() * 6 }); } sfx.paper(); }
       if (b.ink < .5 && b.blink <= 0) b.blink = .5;
-      if (b.ink <= 0) { b.ink = p2 ? 2 : 2.6; const a0 = Math.atan2(s.y - b.y, s.x - b.x); for (let i = -1; i <= 1; i++) { const a = a0 + i * .14; S.enemyShots.push({ x: b.x, y: b.y + 8, vx: Math.cos(a) * 100, vy: Math.sin(a) * 100, k: "ink" }); } }
-      if (p2 && b.ring <= 0) { b.ring = 4; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + b.t; S.enemyShots.push({ x: b.x, y: b.y, vx: Math.cos(a) * 62, vy: Math.sin(a) * 62, k: "tape" }); } }
-      if (b.drop <= 0) { b.drop = 6 + Math.random() * 3; S.drops.push({ x: b.x, y: b.y + 30, type: ["rapid", "double", "missile"][Math.floor(Math.random() * 3)], t: 0 }); }
+      if (b.ink <= 0) { b.ink = p2 ? 2 : 2.6; const a0 = Math.atan2(s.y - b.y, s.x - b.x); for (let i = -1; i <= 1; i++) { const a = a0 + i * .14; S.enemyShots.push({ x: b.x, y: b.y + 8, vx: Math.cos(a) * 100, vy: Math.sin(a) * 100, k: "ink" }); } sfx.ink(); }
+      if (p2 && b.ring <= 0) { b.ring = 4; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + b.t; S.enemyShots.push({ x: b.x, y: b.y, vx: Math.cos(a) * 62, vy: Math.sin(a) * 62, k: "tape" }); } sfx.tape(); }
+      if (b.drop <= 0) { b.drop = 6 + Math.random() * 3; S.drops.push({ x: b.x, y: b.y + 30, type: ["rapid", "double", "missile"][Math.floor(Math.random() * 3)], t: 0 }); sfx.drop(); }
     }
     for (const e of S.enemyShots) { e.x += e.vx * dt; e.y += e.vy * dt; if (e.r != null) e.r += dt * 8;
-      const hr = e.k === "ink" ? 5 : 4; if (s.alive && s.inv <= 0 && Math.abs(e.x - s.x) < hr && Math.abs(e.y - s.y) < hr) { e.dead = true; hurt(); } }
+      const hr = e.k === "ink" ? 5 : 4; if (!e.harmless && s.alive && s.inv <= 0 && Math.abs(e.x - s.x) < hr && Math.abs(e.y - s.y) < hr) { e.dead = true; hurt(); } }
     S.enemyShots = S.enemyShots.filter(e => !e.dead && e.x > -20 && e.x < W + 20 && e.y > -20 && e.y < H + 20);
     if (s.alive && !b.dead && s.inv <= 0 && Math.abs(s.x - b.x) < 30 && s.y < b.y + 40) hurt();
     for (const d of S.drops) { d.t += dt; d.y += 30 * dt; d.x += Math.sin(d.t * 3) * 20 * dt;
@@ -493,11 +580,10 @@
     S.drops = S.drops.filter(d => !d.dead && d.y < H + 10);
     s.inv -= dt;
     hud.bossBar.style.width = Math.max(0, b.hp / BOSS_HP * 100) + "%";
-    if (!b.dead && b.hp <= 0) { b.dead = true; b.deadT = 0; S.enemyShots = []; S.drops = []; sfx.boom(); }
+    if (!b.dead && b.hp <= 0) { b.dead = true; b.deadT = 0; S.enemyShots = []; S.drops = []; sfx.boom(); playMusic(""); }
     if (b.dead) { b.deadT += dt; shake = .15;
-      if (Math.random() < .45) { sfx.hit(); for (let i = 0; i < 10; i++) particles.push({ x: b.x + (Math.random() - .5) * 60, y: b.y + (Math.random() - .5) * 50, vx: (Math.random() - .5) * 140, vy: (Math.random() - .5) * 140, life: .6, c: ["#ffb347", "#fff3b0", "#ffffff", "#c13fd6"][i % 4], g: 0 }); }
+      if (Math.random() < .25) { sfx.pop(); for (let i = 0; i < 10; i++) particles.push({ x: b.x + (Math.random() - .5) * 60, y: b.y + (Math.random() - .5) * 50, vx: (Math.random() - .5) * 140, vy: (Math.random() - .5) * 140, life: .6, c: ["#ffb347", "#fff3b0", "#ffffff", "#c13fd6"][i % 4], g: 0 }); }
       if (b.deadT > 1.8 && b.deadT < 1.85) for (let i = 0; i < 30; i++) S.enemyShots.push({ x: b.x, y: b.y, vx: (Math.random() - .5) * 160, vy: (Math.random() - .5) * 160, k: "paper", r: Math.random() * 6, harmless: true });
-      S.enemyShots.forEach(e => (e.dead = false));
       if (b.deadT > 2.6 && S.mode === "boss") victory(); }
   }
   function moveShip(dt) {
@@ -516,12 +602,12 @@
       setTimeout(gameOver, 1400); }
   }
   function gameOver() {
-    if (!open || S.mode !== "boss") return; S.mode = "dead"; S.deadAt = performance.now();
+    if (!open || S.mode !== "boss") return; S.mode = "dead"; S.deadAt = performance.now(); playMusic(""); sfx.gameOver();
     centerPanel(`<div class="jg-panel"><small>Game over</small><h2>The paperwork won this round</h2><p>The Bureaucraken still has ${Math.max(1, Math.ceil(S.boss.hp / BOSS_HP * 100))}% of its forms. The journey starts again from the jungle.</p><button class="jg-btn" id="jgRetry">Start again</button><p class="hint">or press Space</p></div>`);
     $("#jgRetry").addEventListener("click", reset); $("#jgRetry").focus();
   }
   function victory() {
-    S.mode = "victory"; window.goldDust && window.goldDust(); sfx.relic();
+    S.mode = "victory"; window.goldDust && window.goldDust(); sfx.victory(); setTimeout(() => open && S.mode === "victory" && playMusic("victory"), 1800);
     const secs = Math.round((performance.now() - S.startTime) / 1000);
     centerPanel(`<div class="jg-panel win"><img src="/assets/gal-pixel.png" alt="Pixel portrait of Gal"><small>Level complete</small><h2>Bureaucracy defeated</h2><p>Teachers got their time back. That is the job, in one sentence.</p>
       <ul class="jg-stats"><li><b>${S.gems}/${level.gems.length}</b>skills</li><li><b>4/4</b>relics</li><li><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</b>time</li></ul>
@@ -635,12 +721,15 @@
     reset(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     $("#jgClose").focus();
   }
-  function close() { open = false; root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function close() { open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   $("#jgClose").addEventListener("click", close);
   $("#jgSkip").addEventListener("click", e => { if (S.mode === "platform") { S.p.x = WORLDS[3].relicX - 50; S.cam = clamp(S.p.x - W * .4, 0, LEVEL_END - W); } e.currentTarget.blur(); });
-  const muteBtn = $("#jgMute");
-  const setMute = () => { muteBtn.textContent = muted ? "Sound: off" : "Sound: on"; muteBtn.setAttribute("aria-pressed", String(!muted)); };
-  muteBtn.addEventListener("click", () => { muted = !muted; try { localStorage.setItem("gy-mute", muted ? "1" : "0"); } catch {} setMute(); muteBtn.blur(); }); setMute();
+  const sfxBtn = $("#jgMute"), musBtn = $("#jgMusic");
+  const setBtns = () => { sfxBtn.textContent = sfxOn ? "Sound: on" : "Sound: off"; sfxBtn.setAttribute("aria-pressed", String(sfxOn)); musBtn.textContent = musOn ? "Music: on" : "Music: off"; musBtn.setAttribute("aria-pressed", String(musOn)); };
+  sfxBtn.addEventListener("click", () => { sfxOn = !sfxOn; try { localStorage.setItem("gy-sfx", sfxOn ? "1" : "0"); } catch {} if (audio()) sfxBus.gain.value = sfxOn ? 1 : 0; setBtns(); sfx.ui(); sfxBtn.blur(); });
+  musBtn.addEventListener("click", () => { musOn = !musOn; try { localStorage.setItem("gy-music", musOn ? "1" : "0"); } catch {} if (audio()) musBus.gain.setTargetAtTime(musOn ? .55 : 0, ac.currentTime, .05); setBtns(); sfx.ui(); musBtn.blur(); });
+  setBtns();
+  root.addEventListener("click", e => { if (e.target.closest(".jg-btn")) sfx.ui(); });
   $("#playBtn").addEventListener("click", openGame);
   $("#meeple").addEventListener("click", openGame);
   window.openJourney = openGame;
