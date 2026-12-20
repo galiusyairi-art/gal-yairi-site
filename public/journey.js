@@ -363,16 +363,33 @@
   const P = (x, y, w, world, o = {}) => Object.assign({ x, y, w, world, bx: x, by: y, dx: 0, dy: 0, type: "static", ax: 0, ay: 0, sp: 1, ph: 0 }, o);
   let level_wheel = null;
   function buildLevel() {
-    const gems = [], plats = [], switches = [], animals = [];
+    const gems = [], plats = [], switches = [], animals = [], hazards = [];
+    const rr = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rr(a, b + 1));
+    const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = ri(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+    const HZ = [["river", "thorns"], ["crevasse", "icicle"], ["laser", "laser"], ["vent", "vent"]];
     WORLDS.forEach((w, wi) => {
-      const n = w.skills.length, a = w.x0 + 150, b = w.relicX - 330;
+      const n = w.skills.length, a = w.x0 + 150, b = w.relicX - 330, slot = (b - a) / n;
+      // same ingredients every run, new recipe each time: every kind appears, order and details are random
+      const kinds = shuffle([0, 1, 2, 3, 4, ...Array.from({ length: Math.max(0, n - 5) }, () => [0, 1, 2, 4][ri(0, 3)])]).slice(0, n);
+      if (!kinds.includes(1)) kinds[ri(0, n - 1)] = 1;
+      let spiked = false;
       w.skills.forEach((s, i) => {
-        const x = Math.round(a + (b - a) * (i + .5) / n), kind = (i + wi) % 5; let gx = x, gy = GROUND - 52;
-        if (kind === 1) { plats.push(P(x - 14, GROUND - 58, 28, wi)); gy = GROUND - 82; }
-        if (kind === 2) { plats.push(P(x - 16, GROUND - 46, 32, wi, { type: "move", ax: 46, sp: .9 + wi * .1, ph: i })); gy = GROUND - 98; }
-        if (kind === 3) { plats.push(P(x - 46, GROUND - 32, 16, wi), P(x - 16, GROUND - 64, 16, wi), P(x + 14, GROUND - 96, 18, wi)); gy = GROUND - 120; gx = x + 23; }
-        if (kind === 4) { plats.push(P(x - 14, GROUND - 60, 28, wi, { type: "move", ay: 36, sp: .8, ph: i })); gy = GROUND - 122; }
-        gems.push({ x: gx, y: gy, label: s, world: wi, got: false, phase: Math.random() * 6 });
+        const x = Math.round(a + slot * (i + .5) + rr(-slot * .16, slot * .16)), kind = kinds[i]; let gx = x, gy = GROUND - ri(48, 58);
+        if (kind === 1) { const h = ri(54, 64), pl = P(x - 14, GROUND - h, 28, wi); plats.push(pl); gy = GROUND - h - 24;
+          if (!spiked && (Math.random() < .5 || kinds.lastIndexOf(1) === i)) { spiked = true; pl.spike = Math.random() < .5 ? "l" : "r"; } }
+        if (kind === 2) { plats.push(P(x - 16, GROUND - ri(42, 50), 32, wi, { type: "move", ax: ri(36, 54), sp: rr(.8, 1.15) + wi * .08, ph: rr(0, 6) })); gy = GROUND - ri(94, 102); }
+        if (kind === 3) { const f = Math.random() < .5 ? 1 : -1, st = [[-46, -32, 16], [-16, -64, 16], [14, -96, 18]];
+          st.forEach(([dx, dy, ww]) => plats.push(P(f > 0 ? x + dx : x - dx - ww, GROUND + dy + ri(-3, 3), ww, wi))); gy = GROUND - 120; gx = x + 23 * f; }
+        if (kind === 4) { const h = ri(56, 64); plats.push(P(x - 14, GROUND - h, 28, wi, { type: "move", ay: ri(30, 40), sp: rr(.7, .95), ph: rr(0, 6) })); gy = GROUND - h - 62; }
+        gems.push({ x: gx, y: gy, label: s, world: wi, got: false, phase: Math.random() * 6, kind, sx: x });
+      });
+      // two dangers per world, in the gaps between gems (never under a staircase or by the cracked sign)
+      const gaps = [];
+      for (let i = 0; i < n - 1; i++) { const g1 = gems[gems.length - n + i], g2 = gems[gems.length - n + i + 1], mid = (g1.sx + g2.sx) / 2;
+        if (g1.kind === 3 || g2.kind === 3) continue; if (wi === 0 && Math.abs(mid - (w.x0 + 260)) < 60) continue; if (g2.sx - g1.sx < 56) continue; gaps.push(mid); }
+      shuffle(gaps).slice(0, 2).forEach((mid, k) => {
+        const type = HZ[wi][k], wdt = { river: 40, thorns: 22, crevasse: 34, icicle: 10, laser: 38, vent: 14 }[type];
+        hazards.push({ type, world: wi, x: Math.round(mid - wdt / 2), w: wdt, t: rr(0, 3), st: 0, y: 0, vy: 0 });
       });
       // The secret: one gem you can always see, and a puzzle to reach it
       const sx = w.relicX - 190, steps = [[-40, -36], [-6, -66], [28, -96], [62, -124]];
@@ -396,13 +413,13 @@
       }
     });
     // Wildlife: approach and they run
-    const A = (type, x, y, world, extra) => animals.push(Object.assign({ type, x, y, world, state: "idle", t: Math.random() * 3, vx: 0, vy: 0, face: -1, ground: y }, extra));
+    const A = (type, x, y, world, extra) => { for (const h of hazards) if (x > h.x - 20 && x < h.x + h.w + 20) x = h.x + h.w + 30; animals.push(Object.assign({ type, x, y, world, state: "idle", t: Math.random() * 3, vx: 0, vy: 0, face: -1, ground: y }, extra)); };
     A("crow", WORLDS[0].x0 + 260 + 6, GROUND - 44, 0);
     A("frog", WORLDS[0].x0 + 760, GROUND, 0);
     A("penguin", WORLDS[1].x0 + 520, GROUND, 1); A("hare", WORLDS[1].x0 + 1000, GROUND, 1);
     A("cat", WORLDS[2].x0 + 420, GROUND, 2); A("pigeon", WORLDS[2].x0 + 940, GROUND, 2);
     A("pigeon", WORLDS[3].x0 + 300, GROUND, 3); A("pigeon", WORLDS[3].x0 + 318, GROUND, 3, { face: 1 }); A("pigeon", WORLDS[3].x0 + 600, GROUND, 3);
-    return { gems, plats, switches, animals };
+    return { gems, plats, switches, animals, hazards };
   }
   function platActive(p, t) {
     if (p.type === "hidden") return level.switches[p.sw].t > 0;
@@ -419,6 +436,67 @@
       p.dx = p.x - ox; p.dy = p.y - oy;
     }
     for (const s of level.switches) if (s.t > 0) { const was = s.t; s.t -= dt; if (s.t < 2.2 && Math.floor(s.t * 4) !== Math.floor(was * 4)) sfx.tick(); }
+  }
+
+  /* ---------- Hazards ---------- */
+  const LASER_ON = h => ((S.t + h.t) % 2.6) < 1.3, VENT_H = h => { const k = (S.t + h.t) % 2.8; return k < 1.1 ? Math.sin(k / 1.1 * Math.PI) * 58 : 0; };
+  function updateHazards(dt, land) {
+    const p = S.p; if (p.inv > 0) p.inv -= dt;
+    const onFloor = p.ground && !land;
+    let danger = false;
+    for (const h of level.hazards) {
+      const inX = p.x > h.x + 3 && p.x < h.x + h.w - 3, near = p.x > h.x - 24 && p.x < h.x + h.w + 24;
+      if (near) danger = true;
+      if (h.type === "icicle") {
+        if (h.st === 0 && Math.abs(p.x - (h.x + 5)) < 34 && p.x < h.x + 5) { h.st = 1; h.tm = .45; sfx.crack(); }
+        else if (h.st === 1 && (h.tm -= dt) <= 0) { h.st = 2; h.vy = 0; }
+        else if (h.st === 2) { h.vy += 600 * dt; h.y += h.vy * dt; if (h.y > GROUND - 12) { h.st = 3; h.tm = 3; sfx.crack(); for (let i = 0; i < 10; i++) particles.push({ x: h.x + 5, y: GROUND - 2, vx: (Math.random() - .5) * 90, vy: -Math.random() * 80, life: .5, c: "#dff4ff", g: 300 }); } }
+        else if (h.st === 3 && (h.tm -= dt) <= 0) { h.st = 0; h.y = 0; }
+        if (h.st === 2 && Math.abs(p.x - (h.x + 5)) < 8 && h.y + 14 > p.y - 26 && h.y < p.y) hazardHit(h);
+        continue;
+      }
+      if (h.type === "vent") { const v = VENT_H(h); if (v > 8 && Math.abs(p.x - (h.x + 7)) < 9 && p.y > GROUND - v) hazardHit(h); continue; }
+      if (h.type === "laser" && !LASER_ON(h)) continue;
+      if (onFloor && inX) hazardHit(h);
+    }
+    if (land && land.spike && p.ground) { const half = land.w * .45, bad = land.spike === "l" ? p.x < land.x + half : p.x > land.x + land.w - half; if (bad) hazardHit(land); }
+    if (onFloor && !danger) S.safeX = p.x;
+  }
+  function hazardHit(h) {
+    const p = S.p; if (p.inv > 0) return;
+    const wet = h.type === "river" || h.type === "crevasse";
+    for (let i = 0; i < 14; i++) particles.push({ x: p.x, y: p.y - 4, vx: (Math.random() - .5) * 120, vy: -Math.random() * 140, life: .6, c: wet ? "#8fd3ff" : h.type === "laser" ? "#ff4fb8" : "#ffffff", g: 300 });
+    sfx.hurt(); shake = .25; p.inv = 1.4;
+    const lost = Math.min(S.score, 100); if (lost) addScore(-lost, p.x, p.y - 30, true);
+    p.x = S.safeX ?? 110; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true;
+  }
+  function drawHazards(cam, t) {
+    for (const h of level.hazards) {
+      const x = Math.round(h.x - cam); if (x < -60 || x > W + 60) continue;
+      if (h.type === "river") {
+        R(x, GROUND, h.w, H - GROUND, "#1d5f80"); R(x, GROUND, h.w, 2, "#3fa3c8");
+        for (let i = 0; i < h.w; i += 6) R(x + ((i + Math.floor(t * 12)) % h.w), GROUND + 4 + (i % 3) * 4, 3, 1, "#8fd3ff");
+        R(x - 2, GROUND - 1, 2, 4, "#5a3d22"); R(x + h.w, GROUND - 1, 2, 4, "#5a3d22");
+        const cx = x + 6 + Math.round((Math.sin(t * .9 + h.t) * .5 + .5) * (h.w - 20)), snap = ((t + h.t) % 3) < .5;
+        R(cx, GROUND + 1, 14, 3, "#2f6b33"); for (let i = 1; i < 14; i += 3) R(cx + i, GROUND, 1, 1, "#4a8f45");
+        R(cx + 2, GROUND - 1, 2, 2, "#2f6b33"); R(cx + 3, GROUND - 1, 1, 1, "#ffd84a");
+        if (snap) { R(cx + 10, GROUND - 5, 6, 2, "#2f6b33"); R(cx + 10, GROUND - 3, 6, 1, "#ffffff"); R(cx + 10, GROUND - 1, 6, 1, "#ffffff"); }
+      }
+      if (h.type === "thorns") for (let i = 0; i < h.w; i += 4) { R(x + i, GROUND - 2, 4, 2, "#4a3a1c"); R(x + i + 1, GROUND - 5, 2, 3, "#6b5a2a"); R(x + i + 2, GROUND - 7, 1, 2, "#d8d0a0"); }
+      if (h.type === "crevasse") { R(x, GROUND, h.w, H - GROUND, "#0b1830"); R(x, GROUND, 2, H - GROUND, "#bfe3f2"); R(x + h.w - 2, GROUND, 2, H - GROUND, "#8fbcd6");
+        for (let i = 3; i < h.w - 3; i += 5) { R(x + i, GROUND + 18, 3, 4, "#dff4ff"); R(x + i + 1, GROUND + 15, 1, 3, "#dff4ff"); } }
+      if (h.type === "icicle") { const sh = h.st === 1 ? Math.round(Math.sin(t * 60)) : 0, y = Math.round(h.y);
+        if (h.st !== 3) { R(x + sh, y, 10, 4, "#dff4ff"); R(x + 2 + sh, y + 4, 6, 5, "#bfe3f2"); R(x + 3 + sh, y + 9, 4, 3, "#9fd0ea"); R(x + 4 + sh, y + 12, 2, 2, "#ffffff"); }
+        if (h.st === 0) R(x - 2, 0, 14, 1, "#ffffff55"); }
+      if (h.type === "laser") { const on = LASER_ON(h), k = (S.t + h.t) % 2.6, warn = !on && k > 2.2;
+        R(x - 3, GROUND - 8, 3, 8, "#3a4a66"); R(x + h.w, GROUND - 8, 3, 8, "#3a4a66"); R(x - 3, GROUND - 9, 3, 1, on ? "#ff4fb8" : "#2ef2ff"); R(x + h.w, GROUND - 9, 3, 1, on ? "#ff4fb8" : "#2ef2ff");
+        if (on) { R(x, GROUND - 5, h.w, 1, "#ffffff"); R(x, GROUND - 6, h.w, 1, "#ff4fb8"); R(x, GROUND - 4, h.w, 1, "#ff4fb8"); R(x, GROUND - 8, h.w, 6, "#ff4fb822"); }
+        else if (warn && Math.floor(t * 16) % 2) R(x, GROUND - 5, h.w, 1, "#ff4fb877"); }
+      if (h.type === "vent") { const v = VENT_H(h);
+        R(x, GROUND - 1, h.w, 2, "#2c2038"); R(x + 2, GROUND - 2, h.w - 4, 1, "#5a4a68");
+        if (v > 2) for (let yy = 0; yy < v; yy += 4) { const wob = Math.round(Math.sin(yy * .3 + t * 20) * 2), ww = 6 + yy / 8; ctx.globalAlpha = .85 - yy / v * .6; R(x + 7 - ww / 2 + wob, GROUND - 4 - yy, ww, 4, "#f2f2f2"); ctx.globalAlpha = 1; }
+        else if (((S.t + h.t) % 2.8) > 2.3) R(x + 5, GROUND - 4, 4, 2, "#f2f2f288"); }
+    }
   }
 
   /* ---------- Backgrounds ---------- */
@@ -558,6 +636,7 @@
     }
     if (p.type === "wheel") { R(x, y, p.w, 3, "#c9a75a"); R(x + 2, y + 3, p.w - 4, 6, "#8a2a3f"); R(x + 4, y + 4, 3, 3, "#ffd88a"); R(x + 9, y + 4, 3, 3, "#ffd88a"); return; }
     R(x, y, p.w, 6, g[2]); R(x, y, p.w, 2, g[0]); R(x, y + 6, p.w, 1, "#00000055");
+    if (p.spike) { const sw = Math.round(p.w * .45), sx = p.spike === "l" ? x : x + p.w - sw; for (let i = 0; i < sw; i += 3) { R(sx + i, y - 2, 3, 2, "#9aa3b0"); R(sx + i + 1, y - 4, 1, 2, "#e8edf3"); } }
     for (let i = 4; i < p.w - 2; i += 8) R(x + i, y + 3, 2, 2, g[3]);
     if (p.type === "move") { R(x + p.w / 2 - 1, y + 6, 2, 2, "#ffd88a"); }
   }
@@ -626,7 +705,7 @@
     renderRelics(); renderHearts(); root.classList.remove("boss-mode"); music.name = "~";
   }
 
-  function addScore(n, x, y, world) { S.score += n; floaters.push({ x, y, text: "+" + n, life: 1, world }); }
+  function addScore(n, x, y, world) { S.score += n; floaters.push({ x, y, text: (n < 0 ? "" : "+") + n, life: 1, world }); }
 
   /* ---------- Platform mode ---------- */
   const SPEED = 92, JUMP = 238, G = 720;
@@ -657,6 +736,7 @@
     const prevStep = Math.floor(p.anim / 14); p.anim += Math.abs(p.vx) * dt;
     if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep) sfx.step();
     S.cam = lerp(S.cam, clamp(p.x - W * .4, 0, LEVEL_END - W), Math.min(1, dt * 6));
+    updateHazards(dt, land);
     // switches
     for (const s of level.switches) if (p.ground && p.on && Math.abs(p.x - s.x) < 9 && Math.abs(p.y - s.y) < 2 && s.t < 8.5) { if (s.t <= 0) { sfx.switchOn(); toast("Something appeared", "#2fd06b", true); } s.t = 9; }
     updateAnimals(dt);
@@ -747,6 +827,7 @@
     level.plats.forEach(p => { if (p.x + p.w > cam - 10 && p.x < cam + W + 10) drawPlatform(p, cam, t); });
     level.switches.forEach(s => drawSwitch(s, cam, t));
     drawGround(cam);
+    drawHazards(cam, t);
     WORLDS.forEach((w, i) => { const x = Math.round(w.relicX - cam); if (x < -30 || x > W + 30) return;
       R(x - 10, GROUND - 14, 20, 14, "#3a3346"); R(x - 12, GROUND - 16, 24, 3, "#5a5068"); R(x - 8, GROUND - 10, 16, 1, "#2a2436");
       if (!S.relics[i]) { const bob = Math.round(Math.sin(t * 2.4) * 3);
@@ -759,6 +840,7 @@
   }
   function drawGal(p, cam) {
     if (p.hidden) return;
+    if (p.inv > 0 && Math.floor(p.inv * 12) % 2) return;
     const set = p.face < 0 ? GALL : GAL; let img = set.idle;
     if (!p.ground) img = set.jump; else if (Math.abs(p.vx) > 20) img = Math.floor(p.anim / 14) % 2 ? set.runA : set.runB;
     R(p.x - cam - 6, GROUND + 1, 12, 2, "#00000044");
