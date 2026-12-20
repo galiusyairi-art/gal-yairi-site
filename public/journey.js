@@ -972,37 +972,39 @@
   const DIRS = ["architect", "explorer", "mentor", "pragmatist"]; // N E S W
   function spinCompass(box, key) {
     const c = box.querySelector("canvas"), x = c.getContext("2d"); x.imageSmoothingEnabled = false;
-    const target = DIRS.indexOf(key) * Math.PI / 2, T1 = 1.5, T2 = 3.4, t0 = performance.now();
-    let lastSector = -1, done = false;
+    const T1 = 1.5, T2 = 3.4; let run = 0, a0 = 0, cur = 0;
     const px = (a, b, col) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), 1, 1); };
-    const line = (x0, y0, x1, y1, col) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))); for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col); };
-    function angleAt(t) {
-      if (t < T1) return t * 9 + Math.sin(t * 7) * 1.8;                       // wild hunting
-      const start = T1 * 9 + Math.sin(T1 * 7) * 1.8, k = Math.min(1, (t - T1) / (T2 - T1));
-      const goal = start - (start % (Math.PI * 2)) + Math.PI * 2 + target;    // one more turn, then the target
-      const ease = 1 - Math.pow(1 - k, 3);
-      return start + (goal - start) * ease + Math.sin(k * 18) * .5 * (1 - k) * (1 - k);
+    const line = (x0, y0, x1, y1, col) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1; for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col); };
+    function setText(k) { const cp = COMPASS[k]; box.querySelector(".cp-txt b").innerHTML = `${ico(k, "px c-ico")}${cp.name}`; box.querySelector(".cp-txt p").textContent = cp.line; }
+    function spin(k) {
+      const id = ++run, target = DIRS.indexOf(k) * Math.PI / 2, start = cur, t0 = performance.now();
+      let lastSector = -1, done = false; box.classList.remove("on"); void box.offsetWidth;
+      const endA = start + T1 * 9 + Math.sin(T1 * 7) * 1.8, goal = endA - (((endA % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) + Math.PI * 2 + target;
+      const angleAt = t => t < T1 ? start + t * 9 + Math.sin(t * 7) * 1.8 : (k2 => endA + (goal - endA) * (1 - Math.pow(1 - k2, 3)) + Math.sin(k2 * 18) * .5 * (1 - k2) * (1 - k2))(Math.min(1, (t - T1) / (T2 - T1)));
+      function draw(now) {
+        if (id !== run || !open || !box.isConnected) return;
+        const t = (now - t0) / 1000, a = angleAt(t), cx = 32, cy = 32; cur = a;
+        x.clearRect(0, 0, 64, 64);
+        for (let i = 0; i < 360; i += 2) { const r = i * Math.PI / 180; px(cx + Math.cos(r) * 30, cy + Math.sin(r) * 30, "#000"); px(cx + Math.cos(r) * 29, cy + Math.sin(r) * 29, "#f2d27a"); px(cx + Math.cos(r) * 28, cy + Math.sin(r) * 28, "#b8862a"); }
+        x.fillStyle = "#0e1a2b"; x.beginPath(); x.arc(cx, cy, 27.5, 0, Math.PI * 2); x.fill();
+        for (let i = 0; i < 16; i++) { const r = i * Math.PI / 8; px(cx + Math.cos(r) * 26, cy + Math.sin(r) * 26, i % 4 ? "#3a4a66" : "#f2d27a"); }
+        DIRS.forEach((d, i) => { const im = ICON_IMG[d === "explorer" ? "mask_surprised" : d], r = i * Math.PI / 2 - Math.PI / 2, mx = cx + Math.cos(r) * 18, my = cy + Math.sin(r) * 18;
+          const lit = done && d === k; x.globalAlpha = done && !lit ? .35 : 1;
+          if (lit) { x.fillStyle = "#f2d27a55"; x.fillRect(Math.round(mx - 10), Math.round(my - 10), 20, 20); }
+          if (im.complete) x.drawImage(im, Math.round(mx - im.width / 2), Math.round(my - im.height / 2)); x.globalAlpha = 1; });
+        const r = a - Math.PI / 2, ex = cx + Math.cos(r) * 13, ey = cy + Math.sin(r) * 13, bx = cx - Math.cos(r) * 8, by = cy - Math.sin(r) * 8;
+        line(cx, cy, bx, by, "#dfe6f0"); line(cx, cy, ex, ey, "#ff4a5e"); line(cx + Math.cos(r + 1.57), cy + Math.sin(r + 1.57), ex, ey, "#b02a3c");
+        x.fillStyle = "#f2d27a"; x.fillRect(cx - 1, cy - 1, 3, 3); px(cx, cy, "#fff");
+        const sector = Math.floor(((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 2) + .5) % 4;
+        if (sector !== lastSector && !done) { lastSector = sector; sfx.tick(); }
+        if (t >= T2 && !done) { done = true; setText(k); sfx.relic(); box.classList.add("on"); }
+        if (!done || t < T2 + .1) requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
     }
-    function draw(now) {
-      if (!open || !box.isConnected) return;
-      const t = (now - t0) / 1000, a = angleAt(t), cx = 32, cy = 32;
-      x.clearRect(0, 0, 64, 64);
-      for (let i = 0; i < 360; i += 2) { const r = i * Math.PI / 180; px(cx + Math.cos(r) * 30, cy + Math.sin(r) * 30, "#000"); px(cx + Math.cos(r) * 29, cy + Math.sin(r) * 29, "#f2d27a"); px(cx + Math.cos(r) * 28, cy + Math.sin(r) * 28, "#b8862a"); }
-      x.fillStyle = "#0e1a2b"; x.beginPath(); x.arc(cx, cy, 27.5, 0, Math.PI * 2); x.fill();
-      for (let i = 0; i < 16; i++) { const r = i * Math.PI / 8; px(cx + Math.cos(r) * 26, cy + Math.sin(r) * 26, i % 4 ? "#3a4a66" : "#f2d27a"); }
-      DIRS.forEach((d, i) => { const im = ICON_IMG[d === "explorer" ? "mask_surprised" : d], r = i * Math.PI / 2 - Math.PI / 2, mx = cx + Math.cos(r) * 18, my = cy + Math.sin(r) * 18;
-        const lit = done && d === key; x.globalAlpha = done && !lit ? .35 : 1;
-        if (lit) { x.fillStyle = "#f2d27a55"; x.fillRect(Math.round(mx - 10), Math.round(my - 10), 20, 20); }
-        if (im.complete) x.drawImage(im, Math.round(mx - im.width / 2), Math.round(my - im.height / 2)); x.globalAlpha = 1; });
-      const r = a - Math.PI / 2, ex = cx + Math.cos(r) * 13, ey = cy + Math.sin(r) * 13, bx = cx - Math.cos(r) * 8, by = cy - Math.sin(r) * 8;
-      line(cx, cy, bx, by, "#dfe6f0"); line(cx, cy, ex, ey, "#ff4a5e"); line(cx + Math.cos(r + 1.57), cy + Math.sin(r + 1.57), ex, ey, "#b02a3c");
-      x.fillStyle = "#f2d27a"; x.fillRect(cx - 1, cy - 1, 3, 3); px(cx, cy, "#fff");
-      const sector = Math.floor(((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 2) + .5) % 4;
-      if (sector !== lastSector && !done) { lastSector = sector; sfx.tick(); }
-      if (t >= T2 && !done) { done = true; sfx.relic(); box.classList.add("on"); }
-      if (!done || t < T2 + .1) requestAnimationFrame(draw);
-    }
-    requestAnimationFrame(draw);
+    c.style.cursor = "pointer"; c.title = "Spin again"; c.setAttribute("role", "button"); c.setAttribute("aria-hidden", "false"); c.setAttribute("aria-label", "Spin the compass");
+    c.addEventListener("click", () => { const others = DIRS.filter(d => d !== key); key = others[Math.floor(Math.random() * others.length)]; spin(key); });
+    spin(key);
   }
   async function loadBoard(myId) {
     const box = $("#jgLb"); if (!box) return;
