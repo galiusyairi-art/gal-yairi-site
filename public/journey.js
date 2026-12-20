@@ -420,7 +420,7 @@
         // the escape run: canals, steam and spiked railings, shuffled every game
         let hx = cx + 150; const end = w.relicX - 70, types = ["canal", "vent", "fence"];
         while (hx < end - 40) { const type = types[ri(0, 2)], wd = { canal: ri(26, 34), vent: 14, fence: ri(12, 18) }[type];
-          hazards.push({ type, world: wi, x: Math.round(hx), w: wd, t: rr(0, 3), st: 0, y: 0, vy: 0, chase: true }); hx += wd + ri(70, 120); }
+          hazards.push({ type, world: wi, x: Math.round(hx), w: wd, t: rr(0, 3), st: 0, y: 0, vy: 0, chase: true }); hx += wd + ri(130, 190); }
         for (let k = 0; k < 4; k++) plats.push(P(cx, cy, 16, wi, { type: "wheel", cx, cy, r: 44, ph: k * Math.PI / 2, sp: .5 }));
         gems.push({ x: cx, y: cy - 74, label: SECRETS[3], world: wi, secret: true, got: false, phase: 0 });
       }
@@ -500,25 +500,31 @@
       for (const r of war.roofs) if (b.life > 0 && b.x > r.x && b.x < r.x + r.w && b.y > r.top + 2) { b.life = 0; boom(war, b.x, b.y, Math.random() < .3); } }
     war.bolts = war.bolts.filter(b => b.life > 0);
     for (const e of war.booms) e.t += dt; war.booms = war.booms.filter(e => e.t < .5);
+    if (war.smoke) { for (const m of war.smoke) { m.x += m.vx * dt; m.y += m.vy * dt; m.life -= dt; } war.smoke = war.smoke.filter(m => m.life > 0); }
     for (const g of war.glass) { g.x += g.vx * dt; g.y += g.vy * dt; g.vy += 300 * dt; g.life -= dt; } war.glass = war.glass.filter(g => g.life > 0);
     // the helicopter: arrives, shouts, opens fire on both, leaves
     if (!war.heli && (war.heliIn -= dt) <= 0 && worldAt(p.x) === 2) war.heli = { x: camL + W + 40, y: 26, t: 0, cd: 1.6 };
     if (war.heli) { const h = war.heli; h.t += dt;
-      const hx = camL + W * .55; if (h.t < 2) h.x += (hx - h.x) * Math.min(1, dt * 2); else if (h.t > 7.5) h.x += 150 * dt; else h.x = hx + Math.sin(h.t * .8) * 30;
-      if (h.t > 2.4 && h.t < 7.3 && (h.cd -= dt) <= 0) { h.cd = .09; const n = war.ninjas[Math.floor(h.t * 1.3) % 2]; n.flip = Math.max(n.flip, .2);
+      const hx = camL + W * .55;
+      if (h.t < 2) h.x += (hx - h.x) * Math.min(1, dt * 2);
+      else if (h.t < 6) h.x = hx + Math.sin(h.t * .8) * 30;
+      else { if (!h.burn) { h.burn = true; boom(war, h.x, h.y + 3, true); shake = Math.max(shake, .12); } h.fv = (h.fv || 20) + 90 * dt; h.x += h.fv * dt; h.y += Math.sin(h.t * 9) * 12 * dt - 4 * dt; }
+      if (h.burn) { war.smoke = war.smoke || []; if (Math.random() < .7) war.smoke.push({ x: h.x + 14, y: h.y + 2, vx: -10 - Math.random() * 20, vy: -8 - Math.random() * 12, life: 1.2, f: Math.random() < .4 }); }
+      if (h.t > 2.4 && h.t < 5.8 && (h.cd -= dt) <= 0) { h.cd = .09; const n = war.ninjas[Math.floor(h.t * 1.3) % 2]; n.flip = Math.max(n.flip, .2);
         const dx = n.x - h.x + (Math.random() - .5) * 24, dy = n.y - h.y, d = Math.hypot(dx, dy) || 1; war.bolts.push({ x: h.x - 6, y: h.y + 5, vx: dx / d * 320, vy: dy / d * 320, c: "#fff3b0", life: 1, heli: true }); }
-      if (h.t > 3 && h.t < 7 && Math.random() < dt * 1.2) war.ninjas.forEach(n => war.bolts.push({ x: n.x, y: n.y - 6, vx: (h.x - n.x) * 1.6, vy: (h.y - n.y) * 1.6, c: n.c, life: .7 }));
-      if (h.t > 11) { war.heli = null; war.heliIn = 18 + Math.random() * 8; } }
+      if (h.t > 3.5 && h.t < 6.2 && Math.random() < dt * 3) war.ninjas.forEach(n => war.bolts.push({ x: n.x, y: n.y - 6, vx: (h.x - n.x) * 1.6, vy: (h.y - n.y) * 1.6, c: n.c, life: .7 }));
+      if (h.t > 12 || (h.burn && h.x > camL + W + 60)) { war.heli = null; war.heliIn = 18 + Math.random() * 8; } }
     // stray shots: a warning line near (never on) the player, then the shot lands there
     if (worldAt(p.x) === 2 && p.x < w.relicX - 230 && !war.stray && (war.strayIn -= dt) <= 0) {
       const n = war.ninjas[Math.random() < .5 ? 0 : 1], side = Math.random() < .5 ? -1 : 1, mov = Math.abs(p.vx) > 10 ? Math.sign(p.vx) : 0;
-      const tx = p.x + (mov && Math.random() < .6 ? mov : side) * (13 + Math.random() * 16);
+      const wild = Math.random() < .33, tx = wild ? S.cam + 20 + Math.random() * (W - 40) : p.x + (mov && Math.random() < .6 ? mov : side) * (13 + Math.random() * 16);
+      if (wild && Math.abs(tx - p.x) < 45) { war.strayIn = .3; } else
       war.stray = { n, tx, t: 0 }; }
     if (war.stray) { const st = war.stray; st.t += dt;
       if (st.t > .9 && !st.fired) { st.fired = true; sfx.shoot(); }
       if (st.t > 1.05) { const tx = st.tx; for (let i = 0; i < 14; i++) particles.push({ x: tx, y: GROUND - 2, vx: (Math.random() - .5) * 120, vy: -Math.random() * 110, life: .45, c: i % 2 ? st.n.c : "#ffffff", g: 300 }); shake = Math.max(shake, .1); sfx.pop();
         if (Math.abs(p.x - tx) < 9 && p.y > GROUND - 24) hazardHit({ type: "bolt" });
-        war.stray = null; war.strayIn = 3.8 + Math.random() * 2.6; } }
+        war.stray = null; war.strayIn = 2.2 + Math.random() * 1.6; } }
   }
   function ninjaSprite(n, x, y, t) {
     const run = !n.air && Math.abs(n.vx) > 20, f = Math.floor(t * 12) % 2, k = "#2a2340", fc = n.face;
@@ -535,11 +541,13 @@
     for (const r of war.roofs) { const x = Math.round(r.x - o); if (x > W || x + r.w < 0) continue;
       R(x, r.top, r.w, GROUND - r.top, "#120c22"); R(x, r.top, r.w, 1, "#3a2a5a"); R(x + 4, r.top - 4, 3, 4, "#120c22"); R(x + r.w - 9, r.top - 6, 1, 6, "#3a2a5a"); R(x + r.w - 9, r.top - 7, 1, 1, Math.floor(t * 2) % 2 ? "#ff3b4e" : "#5a1a2a");
       for (const wn of r.win) { const wx = x + wn.x, c = wn.broken ? "#05030a" : wn.on ? wn.c + "aa" : "#241a3a"; R(wx, wn.y, 3, 4, c); if (wn.broken) { R(wx, wn.y, 1, 1, "#8899aa"); R(wx + 2, wn.y + 3, 1, 1, "#8899aa"); } } }
+    if (war.smoke) for (const m of war.smoke) { const k = m.life / 1.2, sz = Math.round(2 + (1 - k) * 4); ctx.globalAlpha = fade * k * .8; R(m.x - o, m.y, sz, sz, m.f && k > .7 ? (Math.random() < .5 ? "#ffb347" : "#ff5a2a") : "#3a3446"); } ctx.globalAlpha = fade;
     if (war.heli) { const h = war.heli, hx = Math.round(h.x - o), hy = Math.round(h.y + Math.sin(t * 3) * 1.5);
-      ctx.globalAlpha = fade * .16; ctx.fillStyle = "#fff8c0"; ctx.beginPath(); const tn = war.ninjas[Math.floor(h.t * .7) % 2]; ctx.moveTo(hx - 4, hy + 6); ctx.lineTo(tn.x - o - 14, tn.y + 4); ctx.lineTo(tn.x - o + 14, tn.y + 4); ctx.fill(); ctx.globalAlpha = fade;
+      if (!h.burn) { ctx.globalAlpha = fade * .16; ctx.fillStyle = "#fff8c0"; ctx.beginPath(); const tn = war.ninjas[Math.floor(h.t * .7) % 2]; ctx.moveTo(hx - 4, hy + 6); ctx.lineTo(tn.x - o - 14, tn.y + 4); ctx.lineTo(tn.x - o + 14, tn.y + 4); ctx.fill(); ctx.globalAlpha = fade; }
       R(hx - 10, hy, 18, 7, "#1d2433"); R(hx + 8, hy + 2, 14, 2, "#1d2433"); R(hx + 20, hy - 1, 2, 5, "#1d2433"); R(hx - 9, hy + 1, 6, 3, "#7fe8ff"); R(hx - 8, hy + 8, 14, 1, "#3a4258");
       const rw = Math.abs(Math.round(Math.sin(t * 40) * 14)); R(hx - rw, hy - 2, rw * 2 + 1, 1, "#aab4c8"); R(hx - 1, hy - 1, 2, 1, "#1d2433");
       R(hx + 2, hy + 2, 1, 1, Math.floor(t * 4) % 2 ? "#ff3b4e" : "#3b7bff");
+      if (h.burn) { R(hx + 12, hy, 3, 2, Math.random() < .5 ? "#ffb347" : "#ff5a2a"); R(hx + 13, hy - 2, 2, 2, "#ffd86a"); R(hx - 4, hy + 2, 2, 2, "#ff5a2a"); }
       if (h.t > 1.6 && h.t < 3.6) { ctx.font = "8px 'Press Start 2P'"; ctx.textBaseline = "top"; const tw = 62; R(hx - tw / 2 - 2, hy - 18, tw + 4, 12, "#ffffff"); R(hx - 2, hy - 6, 3, 3, "#ffffff"); ctx.fillStyle = "#c01530"; ctx.fillText("FREEZE!", hx - tw / 2 + 2, hy - 16); } }
     for (const b of war.bolts) { const x = b.x - o, d = Math.hypot(b.vx, b.vy) || 1; for (let k = 0; k < 6; k++) R(x - b.vx / d * k, b.y - b.vy / d * k, 1, 1, k < 2 ? "#ffffff" : b.c + (k < 4 ? "" : "88")); R(x - 1, b.y - 1, 3, 3, b.c + "44"); }
     for (const n of war.ninjas) ninjaSprite(n, Math.round(n.x - o), Math.round(n.y), t);
@@ -563,9 +571,11 @@
       wv.v = Math.min(SPEED * .95, wv.v + dt * 22); wv.cx += wv.v * dt; wv.rot += wv.v / wv.r * dt;
       if (wv.cy < GROUND - wv.r) { wv.vy += 500 * dt; wv.cy = Math.min(GROUND - wv.r, wv.cy + wv.vy * dt); if (wv.cy === GROUND - wv.r) { shake = .3; sfx.land(); } }
       if (Math.random() < dt * 6) particles.push({ x: wv.cx - 10, y: GROUND - 1, vx: -30 - Math.random() * 30, vy: -Math.random() * 40, life: .4, c: "#b8b2c4", g: 200 });
-      if (p.x < wv.cx + wv.r - 8 && p.x > wv.cx - wv.r - 30 && p.y > wv.cy - wv.r && !p.hidden) {           // caught
-        sfx.hurt(); shake = .5; const lost = Math.min(S.score, 300); if (lost) addScore(-lost, p.x, p.y - 30, true); toast("Flattened. Again!", "#ff3b4e");
-        wv.cx = wv.x0; wv.cy = wv.y0; wv.st = "shake"; wv.t = .4; wv.v = 0; p.x = wv.x0 + 80; p.y = GROUND; p.vx = p.vy = 0; p.inv = 1; S.safeX = p.x; }
+      if (p.x < wv.cx + wv.r - 8 && p.x > wv.cx - wv.r - 30 && p.y > wv.cy - wv.r && !p.hidden && !(p.inv > 0)) {   // caught: it flings you ahead
+        sfx.djump(); sfx.hurt(); shake = .35; const lost = Math.min(S.score, 150); if (lost) addScore(-lost, p.x, p.y - 30, true);
+        p.x = Math.max(p.x, wv.cx + wv.r - 6); p.vy = -300; p.ground = false; p.on = null; p.kick = 190; p.inv = 1.2; p.dj = true;
+        wv.v *= .35; toast("Boing!", "#ffd84a", true);
+        for (let i = 0; i < 16; i++) particles.push({ x: p.x - 4, y: p.y - 10, vx: 40 + Math.random() * 120, vy: -Math.random() * 120, life: .5, c: i % 2 ? "#c9a75a" : "#ffffff", g: 250 }); }
       if (wv.cx > WORLDS[3].relicX - 60) { wv.st = "done"; sfx.boom(); shake = .6; for (let i = 0; i < 60; i++) particles.push({ x: wv.cx + (Math.random() - .5) * 80, y: wv.cy + (Math.random() - .5) * 80, vx: (Math.random() - .5) * 220, vy: -Math.random() * 200, life: 1, c: ["#c9a75a", "#8a2a3f", "#5a4a68", "#ffd88a"][i % 4], g: 400 }); }
     }
   }
@@ -619,11 +629,16 @@
   function hazardHit(h) {
     const p = S.p, again = p.inv > 0;
     const wet = h.type === "river" || h.type === "crevasse" || h.type === "canal";
-    if (again) { p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true; return; }
+    if (again) { p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true; p.kick = 0; aheadOfWheel(); return; }
     for (let i = 0; i < 14; i++) particles.push({ x: p.x, y: p.y - 4, vx: (Math.random() - .5) * 120, vy: -Math.random() * 140, life: .6, c: wet ? "#8fd3ff" : h.type === "laser" ? "#ff4fb8" : "#ffffff", g: 300 });
     sfx.hurt(); shake = .25; p.inv = 1.4;
     const lost = Math.min(S.score, 100); if (lost) addScore(-lost, p.x, p.y - 30, true);
-    p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true;
+    p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true; p.kick = 0; aheadOfWheel();
+  }
+  function aheadOfWheel() {
+    const wv = level_wheel, p = S.p; if (!wv || wv.st !== "roll" || p.x > wv.cx + wv.r + 24 || p.x < wv.cx - wv.r - 60) return;
+    let x = wv.cx + wv.r + 30; for (let k = 0; k < 6; k++) { const h = level.hazards.find(h => x > h.x - 14 && x < h.x + h.w + 14); if (!h) break; x = h.x + h.w + 18; }
+    p.x = x; S.safeX = x; p.inv = Math.max(p.inv || 0, 1);
   }
   function drawIcefall(cam) {
     for (const d of S.ice.drops) { const x = Math.round(d.x - cam);
@@ -741,13 +756,64 @@
       f.fillStyle = "#c9a75a"; for (let y = GROUND - 80; y < GROUND - 62; y += 4) for (let x = 112; x < 160; x += 6) if ((x + y) % 12 === 0) f.fillRect(x, y, 2, 1);
       // Karlskirche
       f.fillStyle = "#2c2038"; f.fillRect(560, GROUND - 46, 60, 46); blob(f, 590, GROUND - 50, 16); f.fillRect(588, GROUND - 76, 4, 12); f.fillRect(552, GROUND - 74, 7, 74); f.fillRect(621, GROUND - 74, 7, 74);
-      const [mid, m] = makeCanvas(BGW, H);
-      for (let x = 0; x < BGW; x += 64) { m.fillStyle = "#e3d3b0"; m.fillRect(x, GROUND - 52, 60, 52); m.fillStyle = "#c9b48a"; m.fillRect(x, GROUND - 56, 60, 4);
-        for (let wy = GROUND - 44; wy < GROUND - 16; wy += 12) for (let wx = x + 6; wx < x + 56; wx += 10) { m.fillStyle = "#5a4a3a"; m.fillRect(wx, wy, 5, 8); if ((wx * 7 + wy) % 3 === 0) { m.fillStyle = "#ffd88a"; m.fillRect(wx + 1, wy + 1, 3, 6); } }
-        m.fillStyle = "#3a2f28"; m.fillRect(x + 26, GROUND - 14, 8, 14); }
-      const sx = 380; m.fillStyle = "#efe6d2"; m.fillRect(sx, GROUND - 46, 70, 46); m.fillStyle = "#3a2f28"; m.fillRect(sx + 29, GROUND - 20, 12, 20);
-      m.fillStyle = "#d4a640"; for (let y = 0; y < 22; y++) { const w = Math.round(Math.sqrt(484 - (22 - y) ** 2)); m.fillRect(sx + 35 - w, GROUND - 68 + y, w * 2, 1); }
-      m.fillStyle = "#fff3b0"; for (let i = 0; i < 26; i++) m.fillRect(sx + 20 + (i * 7) % 30, GROUND - 64 + (i * 5) % 18, 1, 1);
+      const [mid, m] = makeCanvas(BGW, H), G = GROUND, F = (x, y, w, h, c) => { m.fillStyle = c; m.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+      const lit = (x, y) => ((x * 7 + y * 3) % 5) < 2;
+      const statue = (x, y, c = "#4a5a52") => { F(x, y - 5, 2, 5, c); F(x - 1, y - 3, 1, 2, c); F(x + 2, y - 4, 1, 2, c); F(x, y - 6, 2, 1, c); };
+      const win = (x, y, w, h, deco) => { F(x, y, w, h, "#5a4a3a"); if (lit(x, y)) F(x + 1, y + 1, w - 2, h - 2, "#ffd88a"); if (deco === "ped") { F(x - 1, y - 2, w + 2, 1, "#fff8e8"); F(x + 1, y - 3, w - 2, 1, "#fff8e8"); } if (deco === "arch") F(x + 1, y - 1, w - 2, 1, "#5a4a3a"); };
+      const pediment = (x, y, w, h, c) => { for (let k = 0; k < h; k++) F(x + k * w / (2 * h), y - k, w - k * w / h, 1, c); };
+      // Gründerzeit houses in different colours, some with roof statues and corner domes
+      const house = (x, w, h, c, trim, roof, opt = {}) => {
+        F(x, G - h, w, h, c); F(x, G - h - 3, w, 3, trim); F(x, G - h + 8, w, 1, trim);
+        for (let k = 0; k < 6; k++) F(x + k, G - h - 3 - k, w - 2 * k, 1, roof);
+        for (let wy = G - h + 12; wy < G - 16; wy += 12) for (let wx = x + 5; wx < x + w - 6; wx += 10) win(wx, wy, 5, 8, wy < G - h + 20 ? "ped" : "");
+        if (opt.balcony) for (let wy = G - h + 22; wy < G - 16; wy += 24) F(x + 3, wy, w - 6, 1, "#3a2f28");
+        if (opt.statues) for (let sx = x + 4; sx < x + w - 2; sx += 14) statue(sx, G - h - 3, opt.statues);
+        if (opt.dome) { for (let k = 0; k < 8; k++) F(x + w - 13 + Math.round(k / 2), G - h - 3 - k - 1, 12 - k, 1, "#5f9e8a"); F(x + w - 8, G - h - 14, 2, 3, "#c9a75a"); }
+        F(x + w / 2 - 4, G - 14, 8, 14, "#3a2f28"); F(x + w / 2 - 3, G - 15, 6, 1, "#3a2f28");
+      };
+      let x = 0;
+      // Burgtheater: curved central bay with arcade, green copper roof, statues, pedimented wings
+      { const bx = 2, cream = "#efe6d2";
+        F(bx, G - 50, 50, 50, cream); F(bx + 120, G - 50, 50, 50, cream); F(bx + 50, G - 58, 70, 58, cream);
+        pediment(bx + 5, G - 50, 40, 10, "#e3d6bc"); pediment(bx + 125, G - 50, 40, 10, "#e3d6bc");
+        for (let k = 0; k < 11; k++) F(bx + 50 + k, G - 58 - k, 70 - 2 * k, 1, k % 3 ? "#5f9e8a" : "#4e8a76");
+        F(bx + 81, G - 75, 8, 6, "#5f9e8a"); F(bx + 83, G - 80, 4, 5, "#4e8a76"); F(bx + 84, G - 83, 2, 3, "#c9a75a");
+        for (let i = 0; i < 6; i++) { const ax = bx + 54 + i * 11; win(ax, G - 46, 7, 11, "arch"); F(ax - 2, G - 52, 1, 40, "#fffaf0"); }
+        F(bx + 120, G - 52, 1, 40, "#fffaf0"); F(bx + 50, G - 30, 70, 2, "#e3d6bc");
+        for (let i = 0; i < 6; i++) win(bx + 56 + i * 11, G - 24, 6, 8, "");
+        F(bx + 78, G - 14, 14, 14, "#3a2f28"); F(bx + 80, G - 16, 10, 2, "#3a2f28"); F(bx + 80, G - 12, 10, 12, "#ffd88a55");
+        for (const wx of [bx, bx + 120]) for (let wy = G - 36; wy < G - 12; wy += 13) for (let k = 0; k < 3; k++) win(wx + 8 + k * 14, wy, 6, 9, wy < G - 30 ? "ped" : "");
+        for (const sx of [bx + 50, bx + 64, bx + 104, bx + 118, bx + 2, bx + 46, bx + 122, bx + 166]) statue(sx, sx > bx + 48 && sx < bx + 120 ? G - 58 : G - 50);
+        statue(bx + 23, G - 60, "#c9a75a"); statue(bx + 143, G - 60, "#c9a75a");
+        x = bx + 174; }
+      house(x, 58, 60, "#e8c4b4", "#d4a898", "#4a3a48", { balcony: true, dome: true }); x += 62;
+      // Parliament: Greek temple front, chariots on the wings, golden Athena fountain
+      { const px = x, c = "#efe6d2";
+        F(px, G - 40, 22, 40, c); F(px + 98, G - 40, 22, 40, c); F(px + 18, G - 52, 84, 52, "#e3d9c6");
+        F(px + 18, G - 8, 84, 8, "#d8cfbf"); F(px + 24, G - 4, 72, 4, "#cfc5b3");
+        F(px + 20, G - 52, 80, 4, "#fffaf0"); pediment(px + 20, G - 53, 80, 13, c); F(px + 52, G - 60, 16, 3, "#d8cfbf");
+        for (let i = 0; i < 8; i++) F(px + 24 + i * 10, G - 48, 3, 40, "#fffaf0");
+        for (const qx of [px + 3, px + 101]) { F(qx, G - 45, 14, 3, "#2c3a34"); F(qx + 1, G - 48, 2, 3, "#2c3a34"); F(qx + 5, G - 49, 2, 4, "#2c3a34"); F(qx + 9, G - 48, 2, 3, "#2c3a34"); F(qx + 12, G - 51, 2, 6, "#2c3a34"); }
+        for (const wx of [px + 4, px + 102]) for (let wy = G - 32; wy < G - 8; wy += 12) win(wx + 3, wy, 9, 7, "ped");
+        F(px + 46, G - 6, 28, 6, "#c9c0b0"); F(px + 50, G - 8, 20, 2, "#7fb6d6"); F(px + 58, G - 30, 4, 22, "#d4a640"); F(px + 58, G - 33, 4, 3, "#e8c060"); F(px + 63, G - 38, 1, 28, "#d4a640"); F(px + 55, G - 22, 3, 6, "#d4a640");
+        x = px + 124; }
+      house(x, 56, 56, "#f0c84a", "#d4a640", "#3f5a3a", { statues: "#4a5a52" }); x += 60;
+      // Rathaus: neo-gothic, tall central tower with the Rathausmann on top
+      { const rx = x, c = "#d9cdb4";
+        F(rx, G - 48, 100, 48, c); F(rx, G - 50, 100, 2, "#c4b69a");
+        for (let i = 0; i < 9; i++) { const wx = rx + 5 + i * 10; F(wx, G - 40, 5, 12, "#5a4a3a"); F(wx + 1, G - 42, 3, 2, "#5a4a3a"); F(wx + 2, G - 43, 1, 1, "#5a4a3a"); if (lit(wx, 1)) F(wx + 1, G - 38, 3, 9, "#ffd88a"); }
+        for (let i = 0; i < 9; i++) { const ax = rx + 5 + i * 10; F(ax, G - 18, 6, 18, "#4a3f36"); F(ax + 1, G - 20, 4, 2, "#4a3f36"); }
+        F(rx + 42, G - 100, 16, 52, c); for (let y = G - 96; y < G - 54; y += 12) { F(rx + 47, y, 6, 8, "#5a4a3a"); F(rx + 48, y - 1, 4, 1, "#5a4a3a"); }
+        for (let k = 0; k < 22; k++) { const w = Math.max(1, Math.round(8 - k / 3)); F(rx + 50 - w, G - 100 - k, w * 2, 1, k % 4 ? "#8a8496" : "#6a6478"); }
+        statue(rx + 49, G - 122, "#2c3a34");
+        for (const tx of [rx + 3, rx + 91]) { F(tx, G - 64, 6, 16, c); for (let k = 0; k < 8; k++) F(tx + Math.floor(k / 3), G - 64 - k, 6 - 2 * Math.floor(k / 3), 1, "#8a8496"); }
+        x = rx + 104; }
+      house(x, 60, 64, "#c9dbe8", "#a9bfcf", "#3a4458", { balcony: true, statues: "#e8e2d4" }); x += 64;
+      // Secession: the golden cabbage dome
+      { const sx = x; F(sx, G - 46, 70, 46, "#efe6d2"); F(sx + 29, G - 20, 12, 20, "#3a2f28"); F(sx + 4, G - 46, 6, 46, "#e3d6bc"); F(sx + 60, G - 46, 6, 46, "#e3d6bc");
+        m.fillStyle = "#d4a640"; for (let y = 0; y < 22; y++) { const w = Math.round(Math.sqrt(484 - (22 - y) ** 2)); m.fillRect(sx + 35 - w, G - 68 + y, w * 2, 1); }
+        m.fillStyle = "#fff3b0"; for (let i = 0; i < 26; i++) m.fillRect(sx + 20 + (i * 7) % 30, G - 64 + (i * 5) % 18, 1, 1); x = sx + 74; }
+      house(x, BGW - x - 2, 58, "#d8d2c8", "#bdb5a8", "#4a3a48", { dome: true });
       BG.vienna = { sky, far, mid, ground: ["#8a7f96", "#6a6078", "#4e4660", "#3c3550"] };
     }
   }
@@ -917,7 +983,7 @@
     if (land && land.type === "crumble" && land.st === 0) { land.st = 1; land.tm = .45; sfx.crack(); }
     if (!was && p.ground) { dust(p.x, ny, 4); sfx.land(); }
     if (was && !p.ground && p.vy >= 0) { p.coyote = .1; p.dj = true; }
-    p.y = ny; p.x = clamp(p.x + p.vx * dt, 8, LEVEL_END - 20);
+    p.y = ny; p.x = clamp(p.x + p.vx * dt + (p.kick > 0 ? p.kick * dt : 0), 8, LEVEL_END - 20); if (p.kick > 0) p.kick = Math.max(0, p.kick - 240 * dt);
     const prevStep = Math.floor(p.anim / 14); p.anim += Math.abs(p.vx) * dt;
     if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep) sfx.step();
     S.cam = lerp(S.cam, clamp(p.x - W * .4, 0, LEVEL_END - W), Math.min(1, dt * 6));
