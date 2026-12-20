@@ -137,7 +137,7 @@ async function api(req, res, url) {
     await store.addRun({ ...run, ip: crypto.createHash("sha256").update(ip).digest("hex").slice(0, 12) }).catch(e => console.error(e.message));
     console.log("run:", run.id, run.outcome, run.score, run.name ? "named" : "anon", run.answers.length + " answers");
     // Email immediately (machines can auto-stop, so nothing waits in memory). A named save sends a second, complete email.
-    if (run.answers.length || run.name || run.idea) await sendMail(run);
+    if (run.answers.length || run.name || run.idea) sendMail(run); // not awaited: the player never waits for email
     return json(res, 200, { ok: true, id, place: entryRank });
   }
   return json(res, 404, { error: "Not found." });
