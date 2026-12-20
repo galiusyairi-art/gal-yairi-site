@@ -102,6 +102,7 @@ function queueMail(run, immediate) {
 async function readJSON(req) {
   return new Promise((ok, bad) => { let d = ""; req.on("data", c => { d += c; if (d.length > 20000) { bad(new Error("too large")); req.destroy(); } }); req.on("end", () => { try { ok(JSON.parse(d || "{}")); } catch (e) { bad(e); } }); });
 }
+const files = new Map(); // the site is static inside the image, so files are read once
 function json(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(b); }
 
 async function api(req, res, url) {
@@ -150,14 +151,16 @@ function serve(req, res, url) {
   let p = decodeURIComponent(url.pathname); if (p.endsWith("/")) p += "index.html";
   const file = path.join(PUBLIC, path.normalize(p).replace(/^(\.\.[\/\\])+/, ""));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, buf) => {
+  const hit = files.get(file);
+  (hit ? (f, cb) => cb(null, hit) : fs.readFile)(file, (err, buf) => {
+    if (!err && !hit) files.set(file, buf);
     if (err) { // unknown paths fall back to the home page
       if (path.extname(p)) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }
       return serve(req, res, new URL("/", url));
     }
     const ext = path.extname(file), type = MIME[ext] || "application/octet-stream";
     const headers = { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
-      "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=3600" };
+      "Cache-Control": ext === ".html" ? "no-cache" : (url.search.includes("v=") || p.startsWith("/assets/fonts/")) ? "public, max-age=31536000, immutable" : "public, max-age=86400" };
     if (/text|javascript|svg/.test(type) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
       const key = file + ":" + crypto.createHash("md5").update(buf).digest("hex"); let gz = cache.get(key); if (!gz) { gz = zlib.gzipSync(buf); cache.set(key, gz); }
       headers["Content-Encoding"] = "gzip"; headers.Vary = "Accept-Encoding"; res.writeHead(200, headers); return res.end(req.method === "HEAD" ? undefined : gz);

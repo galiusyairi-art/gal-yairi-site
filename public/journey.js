@@ -795,12 +795,12 @@
   function startCutscene() { S.mode = "cutscene"; S.cut = { t: 0, x: WORLDS[3].relicX + 54, y: -30, lift: false }; sfx.pod(); playMusic(""); hud.card.classList.remove("show"); }
   function updateCutscene(dt) {
     const c = S.cut, p = S.p; c.t += dt;
-    if (c.t < 1.6) c.y = lerp(-30, GROUND - 13, 1 - Math.pow(1 - c.t / 1.6, 3));
-    else if (c.t < 2.8) { c.y = GROUND - 13; if (Math.abs(p.x - c.x) > 2) { p.vx = Math.sign(c.x - p.x) * 60; p.x += p.vx * dt; p.face = Math.sign(p.vx); p.anim += 60 * dt; } else { p.vx = 0; p.hidden = true; } }
-    else { p.hidden = true; if (!c.lift) { c.lift = true; sfx.liftoff(); } c.y -= Math.pow(c.t - 2.8, 2) * 500 * dt + 20 * dt; }
+    if (c.t < 1) c.y = lerp(-30, GROUND - 13, 1 - Math.pow(1 - c.t, 3));
+    else if (c.t < 1.8) { c.y = GROUND - 13; if (Math.abs(p.x - c.x) > 2) { p.vx = Math.sign(c.x - p.x) * 120; p.x += p.vx * dt; p.face = Math.sign(p.vx); p.anim += 60 * dt; } else { p.vx = 0; p.hidden = true; } }
+    else { p.hidden = true; if (!c.lift) { c.lift = true; sfx.liftoff(); } c.y -= Math.pow(c.t - 1.8, 2) * 900 * dt + 20 * dt; }
     S.cam = lerp(S.cam, clamp(c.x - W * .5, 0, LEVEL_END - W), dt * 3);
-    if (c.t > 2.8) for (let i = 0; i < 3; i++) particles.push({ x: c.x + (Math.random() - .5) * 10, y: c.y + 10, vx: (Math.random() - .5) * 40, vy: 60 + Math.random() * 60, life: .4, c: i ? "#ffb347" : "#fff3b0", g: 0 });
-    if (c.t > 4.3) startBoss();
+    if (c.t > 1.8) for (let i = 0; i < 3; i++) particles.push({ x: c.x + (Math.random() - .5) * 10, y: c.y + 10, vx: (Math.random() - .5) * 40, vy: 60 + Math.random() * 60, life: .4, c: i ? "#ffb347" : "#fff3b0", g: 0 });
+    if (c.t > 2.8) startBoss();
   }
   function drawCutscene(t) {
     drawLevel(t); const c = S.cut;
@@ -824,7 +824,7 @@
   function stepStars(dt) { for (const st of stars) { st.y += st.z * 22 * dt; if (st.y > H) { st.y = 0; st.x = Math.random() * W; } } }
   function updateBoss(dt) {
     const s = S.ship, b = S.boss; stepStars(dt);
-    if (S.mode === "bossIntro") { S.introT += dt; b.y = lerp(-70, 56, clamp(S.introT / 2.2, 0, 1)); moveShip(dt); if (S.introT > 2.6) S.mode = "boss"; return; }
+    if (S.mode === "bossIntro") { S.introT += dt; b.y = lerp(-70, 56, 1 - Math.pow(1 - clamp(S.introT / 1.3, 0, 1), 3)); moveShip(dt); if (S.introT > 1.6) S.mode = "boss"; return; }
     b.t += dt;
     if (!b.dead) {
       const sp = [0, .55, .8, 1][b.phase];
@@ -1039,7 +1039,7 @@
     x.fillStyle = "#0e1a2b"; x.fillRect(0, 0, 1200, 630);
     for (let i = 0; i < 140; i++) { x.fillStyle = i % 3 ? "#ffffff33" : "#f2d27a66"; x.fillRect((i * 397) % 1200, (i * 211) % 630, 4, 4); }
     x.fillStyle = "#f2d27a"; x.fillRect(24, 24, 1152, 8); x.fillRect(24, 598, 1152, 8); x.fillRect(24, 24, 8, 582); x.fillRect(1168, 24, 8, 582);
-    const img = new Image(); img.src = "/assets/gal-pixel.png?v=13"; await img.decode().catch(() => {});
+    const img = new Image(); img.src = "/assets/gal-pixel.png?v=15"; await img.decode().catch(() => {});
     x.fillStyle = "#f2d27a"; x.fillRect(84, 150, 296, 296); x.drawImage(img, 92, 158, 280, 280);
     const cp = compass(), rk = S.end.rank;
     x.textBaseline = "top"; x.fillStyle = "#f2d27a"; x.font = "24px 'Press Start 2P'"; x.fillText("THE JOURNEY: LEVEL COMPLETE", 440, 120);
@@ -1181,7 +1181,7 @@
     root.hidden = false; open = true; document.body.style.overflow = "hidden"; audio();
     if (matchMedia("(pointer:coarse)").matches) { try { if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: "hide" }); if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch {} }
     fit();
-    try { await document.fonts.load("8px 'Press Start 2P'"); } catch {}
+    try { await Promise.race([document.fonts.load("8px 'Press Start 2P'"), new Promise(r => setTimeout(r, 250))]); } catch {}
     if (!built) { buildBackgrounds(); built = true; }
     reset(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     $("#jgClose").focus();
