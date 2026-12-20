@@ -318,7 +318,7 @@
         { x: 600, y: "2023", t: "Vice President, VIScool", p: "Education startup, Israel." },
         { x: 1020, y: "2024", t: "Deputy Director, IAC College", p: "Co-leading an academic institution: programs, people, operations." } ],
       skills: ["EdTech products", "Digital education", "Motivation through digital", "AI products", "Fundraising", "Capital markets", "Institutional management", "Operations"] },
-    { key: "vienna", name: "Vienna", years: "2026", len: 1000, gem: ["#f2c94c", "#fff3b0", "#9c7420"],
+    { key: "vienna", name: "Vienna", years: "2026", len: 1900, chase: 900, gem: ["#f2c94c", "#fff3b0", "#9c7420"],
       relic: { name: "The Golden Laurel", text: "Vienna. The next level starts here." },
       milestones: [ { x: 150, y: "2026", t: "CEO & Managing Director", p: "WIScool GmbH, an education-technology R&D company in Vienna." } ],
       skills: ["Executive leadership", "Strategy", "R&D management", "Motivating teams", "European markets"] },
@@ -375,9 +375,9 @@
     const gems = [], plats = [], switches = [], animals = [], hazards = [];
     const rr = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rr(a, b + 1));
     const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = ri(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-    const HZ = [["river", "thorns"], ["icicle"], ["laser", "laser"], ["vent", "vent"]];
+    const HZ = [["river", "thorns"], ["icicle"], [], ["vent", "vent"]];
     WORLDS.forEach((w, wi) => {
-      const n = w.skills.length, a = w.x0 + (wi === 0 ? 320 : 150), b = w.relicX - 330, slot = (b - a) / n;
+      const n = w.skills.length, a = w.x0 + (wi === 0 ? 320 : 150), b = w.relicX - 330 - (w.chase || 0), slot = (b - a) / n;
       // same ingredients every run, new recipe each time: every kind appears, order and details are random
       const kinds = shuffle([0, 1, 2, 3, 4, ...Array.from({ length: Math.max(0, n - 5) }, () => [0, 1, 2, 4][ri(0, 3)])]).slice(0, n);
       if (!kinds.includes(1)) kinds[ri(0, n - 1)] = 1;
@@ -401,7 +401,7 @@
         hazards.push({ type, world: wi, x: Math.round(mid - wdt / 2), w: wdt, t: rr(0, 3), st: 0, y: 0, vy: 0 });
       });
       // The secret: one gem you can always see, and a puzzle to reach it
-      const sx = w.relicX - 190, steps = [[-40, -36], [-6, -66], [28, -96], [62, -124]];
+      const sx = w.relicX - 190 - (w.chase || 0), steps = [[-40, -36], [-6, -66], [28, -96], [62, -124]];
       if (wi === 0) { // a hidden vine stair, revealed by a stone switch on a high ledge
         plats.push(P(sx - 92, GROUND - 58, 22, wi)); switches.push({ x: sx - 81, y: GROUND - 58, world: wi, t: 0 });
         steps.forEach(([dx, dy], k) => plats.push(P(sx + dx, GROUND + dy, 18, wi, { type: "hidden", sw: 0, k })));
@@ -416,7 +416,11 @@
         gems.push({ x: sx + 71, y: GROUND - 150, label: SECRETS[2], world: wi, secret: true, got: false, phase: 0 });
       }
       if (wi === 3) { // ride the Riesenrad gondolas to the top
-        const cx = sx + 20, cy = GROUND - 82; level_wheel = { cx, cy, r: 44, world: wi };
+        const cx = sx + 20, cy = GROUND - 82; level_wheel = { cx, cy, r: 44, world: wi, x0: cx, y0: cy, st: "idle", t: 0, rot: 0, v: 0, vy: 0 };
+        // the escape run: canals, steam and spiked railings, shuffled every game
+        let hx = cx + 150; const end = w.relicX - 70, types = ["canal", "vent", "fence"];
+        while (hx < end - 40) { const type = types[ri(0, 2)], wd = { canal: ri(26, 34), vent: 14, fence: ri(12, 18) }[type];
+          hazards.push({ type, world: wi, x: Math.round(hx), w: wd, t: rr(0, 3), st: 0, y: 0, vy: 0, chase: true }); hx += wd + ri(70, 120); }
         for (let k = 0; k < 4; k++) plats.push(P(cx, cy, 16, wi, { type: "wheel", cx, cy, r: 44, ph: k * Math.PI / 2, sp: .5 }));
         gems.push({ x: cx, y: cy - 74, label: SECRETS[3], world: wi, secret: true, got: false, phase: 0 });
       }
@@ -432,6 +436,7 @@
     return { gems, plats, switches, animals, hazards };
   }
   function platActive(p, t) {
+    if (p.type === "wheel" && level_wheel.st !== "idle") return false;
     if (p.type === "hidden") return level.switches[p.sw].t > 0;
     if (p.type === "blink") return ((t + p.off) % p.per) < p.per * .5;
     if (p.type === "crumble") return p.st < 2;
@@ -441,17 +446,134 @@
     for (const p of level.plats) {
       const ox = p.x, oy = p.y;
       if (p.type === "move") { p.x = p.bx + Math.sin(t * p.sp + p.ph) * p.ax; p.y = p.by + Math.sin(t * p.sp + p.ph) * p.ay; }
-      if (p.type === "wheel") { const a = t * p.sp + p.ph; p.x = p.cx + Math.cos(a) * p.r - p.w / 2; p.y = p.cy + Math.sin(a) * p.r; }
+      if (p.type === "wheel") { const wv = level_wheel, a = wv.st === "roll" || wv.st === "done" ? wv.rot + p.ph : t * p.sp + p.ph; p.x = wv.cx + (wv.jx || 0) + Math.cos(a) * p.r - p.w / 2; p.y = wv.cy + Math.sin(a) * p.r; }
       if (p.type === "crumble") { if (p.st === 1 && (p.tm -= dt) <= 0) { p.st = 2; p.tm = 3; p.fall = 0; sfx.crack(); } else if (p.st === 2) { p.fall += dt * 140; if ((p.tm -= dt) <= 0) { p.st = 0; p.fall = 0; } } }
       p.dx = p.x - ox; p.dy = p.y - oy;
     }
     for (const s of level.switches) if (s.t > 0) { const was = s.t; s.t -= dt; if (s.t < 2.2 && Math.floor(s.t * 4) !== Math.floor(was * 4)) sfx.tick(); }
   }
 
+
+  /* ---------- Cyber City: two cyber-ninjas fight across the rooftops (background layer, parallax .5) ---------- */
+  const PAR = .5;
+  function newWar() {
+    const w = WORLDS[2], roofs = []; let x = (w.x0 - 260) * PAR;
+    while (x < (w.x0 + w.len + 300) * PAR) { const rw = 46 + Math.random() * 54, top = 82 + Math.round(Math.random() * 26);
+      const win = []; for (let wy = top + 6; wy < 170; wy += 9) for (let wx = 5; wx < rw - 6; wx += 8) win.push({ x: wx, y: wy, on: Math.random() < .55, broken: 0, c: Math.random() < .5 ? "#ffd86a" : "#2ef2ff" });
+      roofs.push({ x: Math.round(x), w: Math.round(rw), top, win }); x += rw + 10 + Math.random() * 14; }
+    const mk = (c, x) => ({ x, y: 60, vy: 0, vx: 0, c, face: 1, cd: 1 + Math.random(), tgt: x, air: true, flip: 0 });
+    return { roofs, ninjas: [mk("#ff4fb8", w.x0 * PAR + 60), mk("#2ef2ff", w.x0 * PAR + 200)], bolts: [], booms: [], glass: [], heli: null, heliIn: 14 + Math.random() * 6, stray: null, strayIn: 4, sndCd: 0 };
+  }
+  const roofAt = (war, x) => war.roofs.find(r => x >= r.x && x <= r.x + r.w);
+  function boom(war, x, y, big) {
+    war.booms.push({ x, y, t: 0, big });
+    for (const r of war.roofs) if (x > r.x - 12 && x < r.x + r.w + 12) for (const wn of r.win) if (!wn.broken && Math.abs(r.x + wn.x - x) < (big ? 16 : 10) && Math.abs(wn.y - y) < (big ? 16 : 10)) {
+      wn.broken = 1; for (let i = 0; i < 4; i++) war.glass.push({ x: r.x + wn.x + 1, y: wn.y + 1, vx: (Math.random() - .5) * 50, vy: -Math.random() * 40, life: .8 }); }
+    if (war.sndCd <= 0) { sfx.pop(); war.sndCd = .25; }
+  }
+  function updateWar(dt) {
+    const war = S.war, p = S.p, w = WORLDS[2], camL = S.cam * PAR;
+    if (S.cam + W < w.x0 - 40 || S.cam > w.x0 + w.len + 40) return;
+    war.sndCd -= dt;
+    const [A, B] = war.ninjas;
+    // the fight has its own front: it trails the camera lazily and wanders on its own
+    if (war.front == null) war.front = camL + W * .5;
+    war.drift = (war.drift || 0) + dt; const want = camL + W * .5 + Math.sin(war.drift * .23) * 70 + Math.sin(war.drift * .61) * 25;
+    war.front += (want - war.front) * Math.min(1, dt * .45);
+    war.ninjas.forEach((n, i) => {
+      const o = i ? A : B;
+      // keep the fight on screen: each ninja picks spots in its half and keeps moving
+      if (Math.abs(n.tgt - n.x) < 8 || Math.abs(n.tgt - war.front) > 150) n.tgt = war.front + (i ? 20 : -130) + Math.random() * 110;
+      const dir = Math.sign(n.tgt - n.x); n.vx += (dir * (Math.abs(war.front - n.x) > 120 ? 115 : 80) - n.vx) * Math.min(1, dt * 6);
+      const r = roofAt(war, n.x);
+      if (!n.air && r) { const edge = dir > 0 ? r.x + r.w - n.x : n.x - r.x; if (edge < 6 && dir) { n.vy = -170 - Math.random() * 40; n.air = true; if (Math.random() < .35) n.flip = .5; } }
+      if (!n.air && !r) n.air = true;
+      if (n.air) { n.vy += 430 * dt; const ny = n.y + n.vy * dt, rr = roofAt(war, n.x); if (rr && n.vy > 0 && n.y <= rr.top && ny >= rr.top) { n.y = rr.top; n.vy = 0; n.air = false; } else n.y = ny;
+        if (n.y > 150) { const nr = war.roofs.reduce((a, b) => Math.abs(b.x + b.w / 2 - n.x) < Math.abs(a.x + a.w / 2 - n.x) ? b : a); n.x = nr.x + nr.w / 2; n.y = nr.top - 30; n.vy = 0; } }
+      n.x += n.vx * dt; n.face = Math.sign(o.x - n.x) || 1; if (n.flip > 0) n.flip -= dt;
+      // shoot at each other
+      if ((n.cd -= dt) <= 0) { n.cd = .9 + Math.random() * 1.1; const dx = o.x - n.x, dy = (o.y - 6) - (n.y - 6), d = Math.hypot(dx, dy) || 1, sp = 230;
+        war.bolts.push({ x: n.x, y: n.y - 6, vx: dx / d * sp, vy: dy / d * sp + (Math.random() - .5) * 30, c: n.c, life: 1.6 }); if (Math.random() < .5) o.flip = .45; }
+    });
+    for (const b of war.bolts) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      for (const n of war.ninjas) if (n.c !== b.c && Math.abs(n.x - b.x) < 5 && Math.abs(n.y - 6 - b.y) < 7) { b.life = 0; if (n.flip > 0) continue; boom(war, b.x, b.y, false); }
+      for (const r of war.roofs) if (b.life > 0 && b.x > r.x && b.x < r.x + r.w && b.y > r.top + 2) { b.life = 0; boom(war, b.x, b.y, Math.random() < .3); } }
+    war.bolts = war.bolts.filter(b => b.life > 0);
+    for (const e of war.booms) e.t += dt; war.booms = war.booms.filter(e => e.t < .5);
+    for (const g of war.glass) { g.x += g.vx * dt; g.y += g.vy * dt; g.vy += 300 * dt; g.life -= dt; } war.glass = war.glass.filter(g => g.life > 0);
+    // the helicopter: arrives, shouts, opens fire on both, leaves
+    if (!war.heli && (war.heliIn -= dt) <= 0 && worldAt(p.x) === 2) war.heli = { x: camL + W + 40, y: 26, t: 0, cd: 1.6 };
+    if (war.heli) { const h = war.heli; h.t += dt;
+      const hx = camL + W * .55; if (h.t < 2) h.x += (hx - h.x) * Math.min(1, dt * 2); else if (h.t > 7.5) h.x += 150 * dt; else h.x = hx + Math.sin(h.t * .8) * 30;
+      if (h.t > 2.4 && h.t < 7.3 && (h.cd -= dt) <= 0) { h.cd = .09; const n = war.ninjas[Math.floor(h.t * 1.3) % 2]; n.flip = Math.max(n.flip, .2);
+        const dx = n.x - h.x + (Math.random() - .5) * 24, dy = n.y - h.y, d = Math.hypot(dx, dy) || 1; war.bolts.push({ x: h.x - 6, y: h.y + 5, vx: dx / d * 320, vy: dy / d * 320, c: "#fff3b0", life: 1, heli: true }); }
+      if (h.t > 3 && h.t < 7 && Math.random() < dt * 1.2) war.ninjas.forEach(n => war.bolts.push({ x: n.x, y: n.y - 6, vx: (h.x - n.x) * 1.6, vy: (h.y - n.y) * 1.6, c: n.c, life: .7 }));
+      if (h.t > 11) { war.heli = null; war.heliIn = 18 + Math.random() * 8; } }
+    // stray shots: a warning line near (never on) the player, then the shot lands there
+    if (worldAt(p.x) === 2 && p.x < w.relicX - 230 && !war.stray && (war.strayIn -= dt) <= 0) {
+      const n = war.ninjas[Math.random() < .5 ? 0 : 1], side = Math.random() < .5 ? -1 : 1, mov = Math.abs(p.vx) > 10 ? Math.sign(p.vx) : 0;
+      const tx = p.x + (mov && Math.random() < .6 ? mov : side) * (13 + Math.random() * 16);
+      war.stray = { n, tx, t: 0 }; }
+    if (war.stray) { const st = war.stray; st.t += dt;
+      if (st.t > .9 && !st.fired) { st.fired = true; sfx.shoot(); }
+      if (st.t > 1.05) { const tx = st.tx; for (let i = 0; i < 14; i++) particles.push({ x: tx, y: GROUND - 2, vx: (Math.random() - .5) * 120, vy: -Math.random() * 110, life: .45, c: i % 2 ? st.n.c : "#ffffff", g: 300 }); shake = Math.max(shake, .1); sfx.pop();
+        if (Math.abs(p.x - tx) < 9 && p.y > GROUND - 24) hazardHit({ type: "bolt" });
+        war.stray = null; war.strayIn = 3.8 + Math.random() * 2.6; } }
+  }
+  function ninjaSprite(n, x, y, t) {
+    const run = !n.air && Math.abs(n.vx) > 20, f = Math.floor(t * 12) % 2, k = "#2a2340", fc = n.face;
+    R(x - 4, y - 13, 9, 14, n.c + "26"); R(x - 3, y - 12, 7, 12, n.c + "22");
+    if (n.flip > 0) { const a = Math.floor(n.flip * 16) % 4; ctx.save(); ctx.translate(x, y - 6); ctx.rotate(a * Math.PI / 2 * -fc); R(-3, -5, 6, 10, k); R(-2, -4, 4, 2, n.c); ctx.restore(); return; }
+    R(x - 2, y - 11, 5, 4, k); R(x - 1 + (fc > 0 ? 1 : 0), y - 10, 3, 1, n.c);               // head + visor
+    R(x - 2, y - 7, 5, 4, k); R(x - 3 * fc - (fc > 0 ? 1 : 0), y - 8 + f, 2, 1, n.c); R(x - 5 * fc - (fc > 0 ? 1 : 0), y - 7 + f, 2, 1, n.c + "99"); R(x - 7 * fc - (fc > 0 ? 1 : 0), y - 6 + f, 2, 1, n.c + "55"); R(x - 2, y - 11, 5, 1, n.c + "88"); // body + scarf trail
+    R(x + 2 * fc, y - 6, 2, 1, k); R(x + 4 * fc - (fc < 0 ? 1 : 0), y - 6, 1, 1, n.c);       // arm + muzzle glow
+    if (run) { R(x - 2 + f * 2, y - 3, 1, 3, k); R(x + 1 - f * 2, y - 3, 1, 3, k); } else { R(x - 2, y - 3, 1, 3, k); R(x + 1, y - 3, 1, 3, k); }
+  }
+  function drawWar(cam, t) {
+    const war = S.war, w = WORLDS[2], o = cam * PAR; if (cam + W < w.x0 - 40 || cam > w.x0 + w.len + 40) return;
+    const fade = clamp(Math.min((cam + W - w.x0 + 40) / 200, (w.x0 + w.len + 40 - cam) / 200), 0, 1); ctx.globalAlpha = fade;
+    for (const r of war.roofs) { const x = Math.round(r.x - o); if (x > W || x + r.w < 0) continue;
+      R(x, r.top, r.w, GROUND - r.top, "#120c22"); R(x, r.top, r.w, 1, "#3a2a5a"); R(x + 4, r.top - 4, 3, 4, "#120c22"); R(x + r.w - 9, r.top - 6, 1, 6, "#3a2a5a"); R(x + r.w - 9, r.top - 7, 1, 1, Math.floor(t * 2) % 2 ? "#ff3b4e" : "#5a1a2a");
+      for (const wn of r.win) { const wx = x + wn.x, c = wn.broken ? "#05030a" : wn.on ? wn.c + "aa" : "#241a3a"; R(wx, wn.y, 3, 4, c); if (wn.broken) { R(wx, wn.y, 1, 1, "#8899aa"); R(wx + 2, wn.y + 3, 1, 1, "#8899aa"); } } }
+    if (war.heli) { const h = war.heli, hx = Math.round(h.x - o), hy = Math.round(h.y + Math.sin(t * 3) * 1.5);
+      ctx.globalAlpha = fade * .16; ctx.fillStyle = "#fff8c0"; ctx.beginPath(); const tn = war.ninjas[Math.floor(h.t * .7) % 2]; ctx.moveTo(hx - 4, hy + 6); ctx.lineTo(tn.x - o - 14, tn.y + 4); ctx.lineTo(tn.x - o + 14, tn.y + 4); ctx.fill(); ctx.globalAlpha = fade;
+      R(hx - 10, hy, 18, 7, "#1d2433"); R(hx + 8, hy + 2, 14, 2, "#1d2433"); R(hx + 20, hy - 1, 2, 5, "#1d2433"); R(hx - 9, hy + 1, 6, 3, "#7fe8ff"); R(hx - 8, hy + 8, 14, 1, "#3a4258");
+      const rw = Math.abs(Math.round(Math.sin(t * 40) * 14)); R(hx - rw, hy - 2, rw * 2 + 1, 1, "#aab4c8"); R(hx - 1, hy - 1, 2, 1, "#1d2433");
+      R(hx + 2, hy + 2, 1, 1, Math.floor(t * 4) % 2 ? "#ff3b4e" : "#3b7bff");
+      if (h.t > 1.6 && h.t < 3.6) { ctx.font = "8px 'Press Start 2P'"; ctx.textBaseline = "top"; const tw = 62; R(hx - tw / 2 - 2, hy - 18, tw + 4, 12, "#ffffff"); R(hx - 2, hy - 6, 3, 3, "#ffffff"); ctx.fillStyle = "#c01530"; ctx.fillText("FREEZE!", hx - tw / 2 + 2, hy - 16); } }
+    for (const b of war.bolts) { const x = b.x - o, d = Math.hypot(b.vx, b.vy) || 1; for (let k = 0; k < 6; k++) R(x - b.vx / d * k, b.y - b.vy / d * k, 1, 1, k < 2 ? "#ffffff" : b.c + (k < 4 ? "" : "88")); R(x - 1, b.y - 1, 3, 3, b.c + "44"); }
+    for (const n of war.ninjas) ninjaSprite(n, Math.round(n.x - o), Math.round(n.y), t);
+    for (const e of war.booms) { const x = Math.round(e.x - o), rr = Math.round((e.big ? 14 : 8) * Math.min(1, e.t * 5)); ctx.globalAlpha = fade * (1 - e.t * 2);
+      R(x - rr, e.y - rr / 2, rr * 2, rr, "#ffb347"); R(x - rr / 2, e.y - rr / 3, rr, rr * .66, "#fff3b0"); ctx.globalAlpha = fade; }
+    for (const g of war.glass) R(g.x - o, g.y, 1, 1, "#cfe8ff");
+    ctx.globalAlpha = 1;
+    // stray-shot warning: a flickering line from the shooter to the spot near you
+    if (war.stray) { const st = war.stray, sx = st.n.x - o, sy = st.n.y - 6, ex = st.tx - cam, ey = GROUND - 1, on = st.t > .9 || Math.floor(st.t * (8 + st.t * 14)) % 2 === 0;
+      if (on) { const n = 40; for (let i = 0; i <= n; i++) { const k = i / n; R(sx + (ex - sx) * k, sy + (ey - sy) * k, 1, 1, st.t > .9 ? "#ffffff" : "#ff3b4ecc"); }
+        R(ex - 3, ey, 7, 1, "#ff3b4e"); R(ex, ey - 3, 1, 7, "#ff3b4e"); } }
+  }
+
+  /* ---------- Vienna: the Riesenrad breaks loose and chases you to the end ---------- */
+  function updateWheel(dt) {
+    const wv = level_wheel, p = S.p; if (!wv) return; wv.t += dt;
+    if (wv.st === "idle" && p.x > wv.x0 + 34 && p.x < wv.x0 + 300) { wv.st = "shake"; wv.t = 0; sfx.crack(); shake = .2; }
+    if (wv.st === "shake") { wv.jx = Math.round((Math.random() - .5) * 4 * Math.min(1, wv.t)); if (Math.random() < dt * 9) { sfx.crack(); particles.push({ x: wv.cx + (Math.random() - .5) * 60, y: wv.cy + (Math.random() - .5) * 60, vx: (Math.random() - .5) * 80, vy: -Math.random() * 80, life: .6, c: "#c9a75a", g: 300 }); }
+      if (wv.t > 1.4) { wv.st = "roll"; wv.t = 0; wv.jx = 0; wv.v = 40; wv.vy = 0; sfx.boom(); shake = .4; toast("Run!", "#ff3b4e", true); } }
+    if (wv.st === "roll") {
+      wv.v = Math.min(SPEED * .95, wv.v + dt * 22); wv.cx += wv.v * dt; wv.rot += wv.v / wv.r * dt;
+      if (wv.cy < GROUND - wv.r) { wv.vy += 500 * dt; wv.cy = Math.min(GROUND - wv.r, wv.cy + wv.vy * dt); if (wv.cy === GROUND - wv.r) { shake = .3; sfx.land(); } }
+      if (Math.random() < dt * 6) particles.push({ x: wv.cx - 10, y: GROUND - 1, vx: -30 - Math.random() * 30, vy: -Math.random() * 40, life: .4, c: "#b8b2c4", g: 200 });
+      if (p.x < wv.cx + wv.r - 8 && p.x > wv.cx - wv.r - 30 && p.y > wv.cy - wv.r && !p.hidden) {           // caught
+        sfx.hurt(); shake = .5; const lost = Math.min(S.score, 300); if (lost) addScore(-lost, p.x, p.y - 30, true); toast("Flattened. Again!", "#ff3b4e");
+        wv.cx = wv.x0; wv.cy = wv.y0; wv.st = "shake"; wv.t = .4; wv.v = 0; p.x = wv.x0 + 80; p.y = GROUND; p.vx = p.vy = 0; p.inv = 1; S.safeX = p.x; }
+      if (wv.cx > WORLDS[3].relicX - 60) { wv.st = "done"; sfx.boom(); shake = .6; for (let i = 0; i < 60; i++) particles.push({ x: wv.cx + (Math.random() - .5) * 80, y: wv.cy + (Math.random() - .5) * 80, vx: (Math.random() - .5) * 220, vy: -Math.random() * 200, life: 1, c: ["#c9a75a", "#8a2a3f", "#5a4a68", "#ffd88a"][i % 4], g: 400 }); }
+    }
+  }
+
   /* ---------- Hazards ---------- */
   const crocX = h => h.x + 4 + (Math.sin(S.t * .9 + h.t) * .5 + .5) * (h.w - 26), crocSnap = h => h.snap > 0 || ((S.t + h.t) % 3) < .5;
   const LASER_ON = h => ((S.t + h.t) % 2.6) < 1.3, VENT_H = h => { const k = (S.t + h.t) % 2.8; return k < 1.1 ? Math.sin(k / 1.1 * Math.PI) * 58 : 0; };
-  const inPit = x => level.hazards.some(h => (h.type === "river" || h.type === "crevasse") && x > h.x + 2 && x < h.x + h.w - 2);
+  const inPit = x => level.hazards.some(h => (h.type === "river" || h.type === "crevasse" || h.type === "canal") && x > h.x + 2 && x < h.x + h.w - 2);
   function updateHazards(dt, land) {
     const p = S.p; if (p.inv > 0) p.inv -= dt;
     if (p.y > GROUND + 6) { const h = level.hazards.find(h => p.x > h.x - 4 && p.x < h.x + h.w + 4) || {}; return hazardHit(h); } // sank / fell in
@@ -488,6 +610,7 @@
       if (h.snap > 0) h.snap -= dt;
       if (h.type === "vent") { const v = VENT_H(h); if (v > 8 && Math.abs(p.x - (h.x + 7)) < 9 && p.y > GROUND - v) hazardHit(h); continue; }
       if (h.type === "laser" && !LASER_ON(h)) continue;
+      if (h.type === "fence" && inX && p.y > GROUND - 12) { hazardHit(h); continue; }
       if (onFloor && inX) hazardHit(h);
     }
     if (land && land.spike && p.ground) { const half = land.w * .45, bad = land.spike === "l" ? p.x < land.x + half : p.x > land.x + land.w - half; if (bad) hazardHit(land); }
@@ -495,7 +618,7 @@
   }
   function hazardHit(h) {
     const p = S.p, again = p.inv > 0;
-    const wet = h.type === "river" || h.type === "crevasse";
+    const wet = h.type === "river" || h.type === "crevasse" || h.type === "canal";
     if (again) { p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true; return; }
     for (let i = 0; i < 14; i++) particles.push({ x: p.x, y: p.y - 4, vx: (Math.random() - .5) * 120, vy: -Math.random() * 140, life: .6, c: wet ? "#8fd3ff" : h.type === "laser" ? "#ff4fb8" : "#ffffff", g: 300 });
     sfx.hurt(); shake = .25; p.inv = 1.4;
@@ -541,6 +664,9 @@
         if (snap) { R(cx + 14, GROUND - 1, 2, 2, "#2f6b33"); R(cx + 16, GROUND - 2, 2, 2, "#2f6b33"); R(cx + 18, GROUND - 3, 2, 2, "#2f6b33");
           R(cx + 15, GROUND, 1, 1, "#ffffff"); R(cx + 17, GROUND - 1, 1, 1, "#ffffff"); R(cx + 15, GROUND + 1, 1, 1, "#ffffff"); R(cx + 18, GROUND + 1, 1, 1, "#ffffff"); R(cx + 16, GROUND, 2, 1, "#a8343f"); }
       }
+      if (h.type === "canal") { R(x, GROUND, h.w, H - GROUND, "#2c4a63"); R(x, GROUND + 3, h.w, 1, "#5f88a8"); for (let i = 0; i < h.w; i += 7) R(x + ((i + Math.floor(t * 8)) % h.w), GROUND + 7 + (i % 2) * 5, 3, 1, "#8fb6d6");
+        R(x - 3, GROUND - 1, 3, H - GROUND, "#8a8496"); R(x + h.w, GROUND - 1, 3, H - GROUND, "#8a8496"); R(x - 3, GROUND - 1, 3, 1, "#b8b2c4"); R(x + h.w, GROUND - 1, 3, 1, "#b8b2c4"); }
+      if (h.type === "fence") { R(x, GROUND - 7, h.w, 1, "#1d1826"); R(x, GROUND - 3, h.w, 1, "#1d1826"); for (let i = 0; i < h.w; i += 3) { R(x + i, GROUND - 10, 1, 10, "#1d1826"); R(x + i, GROUND - 11, 1, 1, "#c9a75a"); } }
       if (h.type === "thorns") for (let i = 0; i < h.w; i += 4) { R(x + i, GROUND - 2, 4, 2, "#4a3a1c"); R(x + i + 1, GROUND - 5, 2, 3, "#6b5a2a"); R(x + i + 2, GROUND - 7, 1, 2, "#d8d0a0"); }
       if (h.type === "crevasse") { R(x, GROUND, h.w, H - GROUND, "#0b1830"); R(x, GROUND, 2, H - GROUND, "#bfe3f2"); R(x + h.w - 2, GROUND, 2, H - GROUND, "#8fbcd6");
         for (let i = 3; i < h.w - 3; i += 5) { R(x + i, GROUND + 18, 3, 4, "#dff4ff"); R(x + i + 1, GROUND + 15, 1, 3, "#dff4ff"); } }
@@ -693,7 +819,7 @@
       const sh = p.st === 1 ? Math.round(Math.sin(t * 60)) : 0;
       R(x + sh, y, p.w, 5, "#bfe3f2"); R(x + sh, y, p.w, 1, "#ffffff"); R(x + sh + 4, y + 1, 1, 3, "#6fa3c7"); R(x + sh + 11, y + 2, 1, 3, "#6fa3c7"); return;
     }
-    if (p.type === "wheel") { R(x, y, p.w, 3, "#c9a75a"); R(x + 2, y + 3, p.w - 4, 6, "#8a2a3f"); R(x + 4, y + 4, 3, 3, "#ffd88a"); R(x + 9, y + 4, 3, 3, "#ffd88a"); return; }
+    if (p.type === "wheel") { if (level_wheel.st === "done") return; R(x, y, p.w, 3, "#c9a75a"); R(x + 2, y + 3, p.w - 4, 6, "#8a2a3f"); R(x + 4, y + 4, 3, 3, "#ffd88a"); R(x + 9, y + 4, 3, 3, "#ffd88a"); return; }
     R(x, y, p.w, 6, g[2]); R(x, y, p.w, 2, g[0]); R(x, y + 6, p.w, 1, "#00000055");
     if (p.spike) { const sw = Math.round(p.w * .45), sx = p.spike === "l" ? x : x + p.w - sw; for (let i = 0; i < sw; i += 3) { R(sx + i, y - 2, 3, 2, "#9aa3b0"); R(sx + i + 1, y - 4, 1, 2, "#e8edf3"); } }
     for (let i = 4; i < p.w - 2; i += 8) R(x + i, y + 3, 2, 2, g[3]);
@@ -757,7 +883,7 @@
   const touch = { l: 0, r: 0, j: 0, drag: false, tx: 0, ty: 0 };
   function reset() {
     level = buildLevel();
-    S = { mode: "platform", t: 0, cam: 0, ice: { next: 2.5, drops: [] }, tut: [1, 0, 0], p: { x: 28, y: GROUND, vx: 0, vy: 0, ground: true, face: 1, anim: 0, coyote: 0, buffer: 0, hidden: false },
+    S = { mode: "platform", t: 0, cam: 0, war: newWar(), ice: { next: 2.5, drops: [] }, tut: [1, 0, 0], p: { x: 28, y: GROUND, vx: 0, vy: 0, ground: true, face: 1, anim: 0, coyote: 0, buffer: 0, hidden: false },
       relics: [false, false, false, false], gems: 0, score: 0, playTime: 0, answers: [], runId: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), sent: false, worldSeen: -1, signs: new Set(), cut: null, ship: null, boss: null, shots: [], enemyShots: [], drops: [], startTime: performance.now() };
     hud.gemsT.textContent = level.gems.length; hud.gems.textContent = "0"; particles = []; floaters = []; cardTimer = 0; shownScore = 0; hud.score.textContent = "0";
     hud.boss.hidden = true; centerPanel(""); hud.card.classList.remove("show"); hud.toasts.innerHTML = "";
@@ -795,7 +921,7 @@
     const prevStep = Math.floor(p.anim / 14); p.anim += Math.abs(p.vx) * dt;
     if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep) sfx.step();
     S.cam = lerp(S.cam, clamp(p.x - W * .4, 0, LEVEL_END - W), Math.min(1, dt * 6));
-    updateHazards(dt, land);
+    updateHazards(dt, land); updateWar(dt); updateWheel(dt);
     TUT.forEach((g, i) => { if (S.tut[i] === 0 && g.at >= 0 && p.x > g.at) { S.tut[i] = .001; sfx.card(); for (let k = 0; k < 8; k++) particles.push({ x: g.x + (Math.random() - .5) * 40, y: GROUND - 1, vx: (Math.random() - .5) * 40, vy: -Math.random() * 30, life: .4, c: "#ffffff88", g: 60 }); } if (S.tut[i] > 0 && S.tut[i] < 1) S.tut[i] = Math.min(1, S.tut[i] + dt * 3); });
     // switches
     for (const s of level.switches) if (p.ground && p.on && Math.abs(p.x - s.x) < 9 && Math.abs(p.y - s.y) < 2 && s.t < 8.5) { if (s.t <= 0) { sfx.switchOn(); toast("Something appeared", "#2fd06b", true); } s.t = 9; }
@@ -858,7 +984,7 @@
       if (a.x < S.cam - 60 || a.x > S.cam + W + 60 || a.y < -40) a.gone = true;
     }
   }
-  const pitAt = x => level.hazards.some(h => (h.type === "river" || h.type === "crevasse") && x > h.x - 1 && x < h.x + h.w + 1);
+  const pitAt = x => level.hazards.some(h => (h.type === "river" || h.type === "crevasse" || h.type === "canal") && x > h.x - 1 && x < h.x + h.w + 1);
   function hazardAhead(a) {
     if (a.y < GROUND - 14 || a.air > 0) return false;                 // airborne: nothing to react to
     for (const h of level.hazards) {
@@ -974,11 +1100,14 @@
     const cam = S.cam; drawWorldBackground(cam, t);
     if (WORLDS[0].x0 + 260 < cam + W + 30) drawCrackedSign(WORLDS[0].x0 + 260, cam);
     if (cam < 260) drawTutorial(cam, t);
-    if (level_wheel) { const wv = level_wheel, ox = Math.round(wv.cx - cam); if (ox > -80 && ox < W + 80) {
-      for (let k = 0; k < 82; k++) { R(ox - k * .5, wv.cy + k, 2, 1, "#3a2f48"); R(ox + k * .5, wv.cy + k, 2, 1, "#3a2f48"); }
-      for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; R(ox + Math.cos(an) * wv.r, wv.cy + Math.sin(an) * wv.r, 1, 1, "#5a4a68"); }
-      for (let k = 0; k < 4; k++) { const an = t * .5 + k * Math.PI / 2; for (let d = 3; d < wv.r; d += 2) R(ox + Math.cos(an) * d, wv.cy + Math.sin(an) * d, 1, 1, "#5a4a68"); }
-      R(ox - 3, wv.cy - 3, 6, 6, "#c9a75a"); } }
+    if (level_wheel && level_wheel.st !== "done") { const wv = level_wheel, ox = Math.round(wv.cx + (wv.jx || 0) - cam), lx = Math.round(wv.x0 - cam), ly = wv.y0, rolling = wv.st === "roll";
+      if (lx > -90 && lx < W + 90) { if (!rolling) for (let k = 0; k < 82; k++) { R(lx - k * .5 + (wv.jx || 0), ly + k, 2, 1, "#3a2f48"); R(lx + k * .5 + (wv.jx || 0), ly + k, 2, 1, "#3a2f48"); }
+        else for (let k = 40; k < 82; k++) { R(lx - k * .5, ly + k, 2, 1, "#3a2f48"); R(lx + k * .5, ly + k, 2, 1, "#3a2f48"); } }
+      if (ox > -80 && ox < W + 80) { const base = rolling ? wv.rot : t * .5;
+        for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; R(ox + Math.cos(an) * wv.r, wv.cy + Math.sin(an) * wv.r, 1, 1, "#5a4a68"); }
+        for (let k = 0; k < 8; k++) { const an = base + k * Math.PI / 4; for (let d = 3; d < wv.r; d += 2) R(ox + Math.cos(an) * d, wv.cy + Math.sin(an) * d, 1, 1, "#5a4a68"); }
+        R(ox - 3, wv.cy - 3, 6, 6, "#c9a75a"); } }
+    drawWar(cam, t);
     level.plats.forEach(p => { if (p.x + p.w > cam - 10 && p.x < cam + W + 10) drawPlatform(p, cam, t); });
     level.switches.forEach(s => drawSwitch(s, cam, t));
     drawGround(cam);
