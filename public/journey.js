@@ -155,9 +155,9 @@
   }
 
   /* ---------- Sprites ---------- */
-  // Gal: swept-back dark hair, high forehead, clean-shaven, burgundy paisley shirt, grey trousers, brown oxfords.
-  const GP = { K: "#140d10", H: "#2b1d17", h: "#4a3529", S: "#e9b496", s: "#c98f72", B: "#4a3428", b: "#7a5842", E: "#140d10", W: "#ffffff", m: "#6e2a2a",
-    R: "#8c2a3f", r: "#5f1a2c", p: "#3d1428", L: "#3a2418", Y: "#c9a75a", N: "#7b8089", n: "#5b6068", O: "#6b3a1e", o: "#a0623a" };
+  // Gal: swept-back dark hair, high forehead, light stubble, burgundy paisley shirt, grey trousers, brown oxfords.
+  const GP = { K: "#140d10", H: "#2b1d17", h: "#4a3529", S: "#e9b496", s: "#c98f72", B: "#4a3428", b: "#a27a62", E: "#140d10", W: "#ffffff", m: "#9c4a44",
+    R: "#8c2a3f", r: "#5f1a2c", p: "#701e34", L: "#3a2418", Y: "#c9a75a", N: "#7b8089", n: "#5b6068", O: "#6b3a1e", o: "#a0623a" };
   const head = [
     "......KKKKK.....",
     ".....KHHhHHK....",
@@ -167,9 +167,9 @@
     "...KsSHHSSHHSK..",
     "...KsSWESSWESK..",
     "...KKSSSSSsSSK..",
-    "....KSSSSSssSK..",
-    "....KSSmWWmSsK..",
-    ".....KSSSSSsK...",
+    "....KbSSSSssbK..",
+    "....KbbSmmSbbK..",
+    ".....KbbbbbbK...",
     "......KSSsK.....",
   ];
   const torso = [
@@ -1039,7 +1039,7 @@
     x.fillStyle = "#0e1a2b"; x.fillRect(0, 0, 1200, 630);
     for (let i = 0; i < 140; i++) { x.fillStyle = i % 3 ? "#ffffff33" : "#f2d27a66"; x.fillRect((i * 397) % 1200, (i * 211) % 630, 4, 4); }
     x.fillStyle = "#f2d27a"; x.fillRect(24, 24, 1152, 8); x.fillRect(24, 598, 1152, 8); x.fillRect(24, 24, 8, 582); x.fillRect(1168, 24, 8, 582);
-    const img = new Image(); img.src = "/assets/gal-pixel.png?v=15"; await img.decode().catch(() => {});
+    const img = new Image(); img.src = "/assets/gal-pixel.png?v=16"; await img.decode().catch(() => {});
     x.fillStyle = "#f2d27a"; x.fillRect(84, 150, 296, 296); x.drawImage(img, 92, 158, 280, 280);
     const cp = compass(), rk = S.end.rank;
     x.textBaseline = "top"; x.fillStyle = "#f2d27a"; x.font = "24px 'Press Start 2P'"; x.fillText("THE JOURNEY: LEVEL COMPLETE", 440, 120);
