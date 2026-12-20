@@ -419,7 +419,7 @@
         const cx = sx + 20, cy = GROUND - 82; level_wheel = { cx, cy, r: 44, world: wi, x0: cx, y0: cy, st: "idle", t: 0, rot: 0, v: 0, vy: 0 };
         // the escape run: canals, steam and spiked railings, shuffled every game
         let hx = cx + 150; const end = w.relicX - 70, types = ["canal", "vent", "fence"];
-        while (hx < end - 40) { const type = types[ri(0, 2)], wd = { canal: ri(26, 34), vent: 14, fence: ri(12, 18) }[type];
+        while (hx < end - 40) { const type = types[ri(0, 2)], wd = { canal: ri(26, 34), vent: 14, fence: ri(18, 22) }[type];
           hazards.push({ type, world: wi, x: Math.round(hx), w: wd, t: rr(0, 3), st: 0, y: 0, vy: 0, chase: true }); hx += wd + ri(130, 190); }
         for (let k = 0; k < 4; k++) plats.push(P(cx, cy, 16, wi, { type: "wheel", cx, cy, r: 44, ph: k * Math.PI / 2, sp: .5 }));
         gems.push({ x: cx, y: cy - 74, label: SECRETS[3], world: wi, secret: true, got: false, phase: 0 });
@@ -461,8 +461,8 @@
     while (x < (w.x0 + w.len + 300) * PAR) { const rw = 46 + Math.random() * 54, top = 82 + Math.round(Math.random() * 26);
       const win = []; for (let wy = top + 6; wy < 170; wy += 9) for (let wx = 5; wx < rw - 6; wx += 8) win.push({ x: wx, y: wy, on: Math.random() < .55, broken: 0, c: Math.random() < .5 ? "#ffd86a" : "#2ef2ff" });
       roofs.push({ x: Math.round(x), w: Math.round(rw), top, win }); x += rw + 10 + Math.random() * 14; }
-    const mk = (c, x) => ({ x, y: 60, vy: 0, vx: 0, c, face: 1, cd: 1 + Math.random(), tgt: x, air: true, flip: 0 });
-    return { roofs, ninjas: [mk("#ff4fb8", w.x0 * PAR + 60), mk("#2ef2ff", w.x0 * PAR + 200)], bolts: [], booms: [], glass: [], heli: null, heliIn: 14 + Math.random() * 6, stray: null, strayIn: 4, sndCd: 0 };
+    const mk = (c, x) => ({ x, y: 60, vy: 0, vx: 0, c, face: 1, cd: 1 + Math.random(), tgt: x, air: true, flip: 0, hidden: true });
+    return { roofs, ninjas: [mk("#ff4fb8", w.x0 * PAR + 60), mk("#2ef2ff", w.x0 * PAR + 200)], bolts: [], booms: [], glass: [], heli: null, heliIn: 99, strays: [], strayIn: 1.5, sndCd: 0, phase: "wait", st: 0 };
   }
   const roofAt = (war, x) => war.roofs.find(r => x >= r.x && x <= r.x + r.w);
   function boom(war, x, y, big) {
@@ -475,7 +475,9 @@
     const war = S.war, p = S.p, w = WORLDS[2], camL = S.cam * PAR;
     if (S.cam + W < w.x0 - 40 || S.cam > w.x0 + w.len + 40) return;
     war.sndCd -= dt;
+    warScript(war, dt, camL);
     const [A, B] = war.ninjas;
+    if (war.phase === "fight") {
     // the fight has its own front: it trails the camera lazily and wanders on its own
     if (war.front == null) war.front = camL + W * .5;
     war.drift = (war.drift || 0) + dt; const want = camL + W * .5 + Math.sin(war.drift * .23) * 70 + Math.sin(war.drift * .61) * 25;
@@ -495,45 +497,117 @@
       if ((n.cd -= dt) <= 0) { n.cd = .9 + Math.random() * 1.1; const dx = o.x - n.x, dy = (o.y - 6) - (n.y - 6), d = Math.hypot(dx, dy) || 1, sp = 230;
         war.bolts.push({ x: n.x, y: n.y - 6, vx: dx / d * sp, vy: dy / d * sp + (Math.random() - .5) * 30, c: n.c, life: 1.6 }); if (Math.random() < .5) o.flip = .45; }
     });
+    }
     for (const b of war.bolts) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      for (const n of war.ninjas) if (n.c !== b.c && Math.abs(n.x - b.x) < 5 && Math.abs(n.y - 6 - b.y) < 7) { b.life = 0; if (n.flip > 0) continue; boom(war, b.x, b.y, false); }
+      for (const n of war.ninjas) if (!n.hidden && n.c !== b.c && Math.abs(n.x - b.x) < 5 && Math.abs(n.y - 6 - b.y) < 7) { b.life = 0; if (n.flip > 0) continue; boom(war, b.x, b.y, false); }
       for (const r of war.roofs) if (b.life > 0 && b.x > r.x && b.x < r.x + r.w && b.y > r.top + 2) { b.life = 0; boom(war, b.x, b.y, Math.random() < .3); } }
     war.bolts = war.bolts.filter(b => b.life > 0);
     for (const e of war.booms) e.t += dt; war.booms = war.booms.filter(e => e.t < .5);
     if (war.smoke) { for (const m of war.smoke) { m.x += m.vx * dt; m.y += m.vy * dt; m.life -= dt; } war.smoke = war.smoke.filter(m => m.life > 0); }
     for (const g of war.glass) { g.x += g.vx * dt; g.y += g.vy * dt; g.vy += 300 * dt; g.life -= dt; } war.glass = war.glass.filter(g => g.life > 0);
     // the helicopter: arrives, shouts, opens fire on both, leaves
-    if (!war.heli && (war.heliIn -= dt) <= 0 && worldAt(p.x) === 2) war.heli = { x: camL + W + 40, y: 26, t: 0, cd: 1.6 };
+    if (!war.heli && war.phase === "fight" && (war.heliIn -= dt) <= 0 && worldAt(p.x) === 2) war.heli = { x: camL + W + 40, y: 26, t: 0, cd: 1.6 };
     if (war.heli) { const h = war.heli; h.t += dt;
       const hx = camL + W * .55;
       if (h.t < 2) h.x += (hx - h.x) * Math.min(1, dt * 2);
       else if (h.t < 6) h.x = hx + Math.sin(h.t * .8) * 30;
       else { if (!h.burn) { h.burn = true; boom(war, h.x, h.y + 3, true); shake = Math.max(shake, .12); } h.fv = (h.fv || 20) + 90 * dt; h.x += h.fv * dt; h.y += Math.sin(h.t * 9) * 12 * dt - 4 * dt; }
       if (h.burn) { war.smoke = war.smoke || []; if (Math.random() < .7) war.smoke.push({ x: h.x + 14, y: h.y + 2, vx: -10 - Math.random() * 20, vy: -8 - Math.random() * 12, life: 1.2, f: Math.random() < .4 }); }
-      if (h.t > 2.4 && h.t < 5.8 && (h.cd -= dt) <= 0) { h.cd = .09; const n = war.ninjas[Math.floor(h.t * 1.3) % 2]; n.flip = Math.max(n.flip, .2);
-        const dx = n.x - h.x + (Math.random() - .5) * 24, dy = n.y - h.y, d = Math.hypot(dx, dy) || 1; war.bolts.push({ x: h.x - 6, y: h.y + 5, vx: dx / d * 320, vy: dy / d * 320, c: "#fff3b0", life: 1, heli: true }); }
-      if (h.t > 3.5 && h.t < 6.2 && Math.random() < dt * 3) war.ninjas.forEach(n => war.bolts.push({ x: n.x, y: n.y - 6, vx: (h.x - n.x) * 1.6, vy: (h.y - n.y) * 1.6, c: n.c, life: .7 }));
+      if (h.t > 2.4 && h.t < 5.8 && (h.cd -= dt) <= 0) { h.cd = .09; const n = war.ninjas[Math.floor(h.t * 1.3) % 2]; if (n.hidden) { h.cd = .2; } else { n.flip = Math.max(n.flip, .2);
+        const dx = n.x - h.x + (Math.random() - .5) * 24, dy = n.y - h.y, d = Math.hypot(dx, dy) || 1; war.bolts.push({ x: h.x - 6, y: h.y + 5, vx: dx / d * 320, vy: dy / d * 320, c: "#fff3b0", life: 1, heli: true }); } }
+      if (h.t > 3.5 && h.t < 6.2 && Math.random() < dt * 3) war.ninjas.forEach(n => !n.hidden && war.bolts.push({ x: n.x, y: n.y - 6, vx: (h.x - n.x) * 1.6, vy: (h.y - n.y) * 1.6, c: n.c, life: .7 }));
       if (h.t > 12 || (h.burn && h.x > camL + W + 60)) { war.heli = null; war.heliIn = 18 + Math.random() * 8; } }
-    // stray shots: a warning line near (never on) the player, then the shot lands there
-    if (worldAt(p.x) === 2 && p.x < w.relicX - 230 && !war.stray && (war.strayIn -= dt) <= 0) {
-      const n = war.ninjas[Math.random() < .5 ? 0 : 1], side = Math.random() < .5 ? -1 : 1, mov = Math.abs(p.vx) > 10 ? Math.sign(p.vx) : 0;
-      const wild = Math.random() < .33, tx = wild ? S.cam + 20 + Math.random() * (W - 40) : p.x + (mov && Math.random() < .6 ? mov : side) * (13 + Math.random() * 16);
-      if (wild && Math.abs(tx - p.x) < 45) { war.strayIn = .3; } else
-      war.stray = { n, tx, t: 0 }; }
-    if (war.stray) { const st = war.stray; st.t += dt;
-      if (st.t > .9 && !st.fired) { st.fired = true; sfx.shoot(); }
-      if (st.t > 1.05) { const tx = st.tx; for (let i = 0; i < 14; i++) particles.push({ x: tx, y: GROUND - 2, vx: (Math.random() - .5) * 120, vy: -Math.random() * 110, life: .45, c: i % 2 ? st.n.c : "#ffffff", g: 300 }); shake = Math.max(shake, .1); sfx.pop();
-        if (Math.abs(p.x - tx) < 9 && p.y > GROUND - 24) hazardHit({ type: "bolt" });
-        war.stray = null; war.strayIn = 2.2 + Math.random() * 1.6; } }
+    // laser fire into the play area: most of it near you (never exactly on you), some anywhere
+    if (war.phase === "fight" && worldAt(p.x) === 2 && p.x < w.relicX - 230 && war.strays.length < 3 && (war.strayIn -= dt) <= 0) {
+      war.strayIn = .65 + Math.random() * .75;
+      const shooters = war.ninjas.filter(n => !n.hidden), n = shooters[Math.floor(Math.random() * shooters.length)];
+      if (n) { const wild = Math.random() < .3, side = Math.random() < .5 ? -1 : 1, mov = Math.abs(p.vx) > 10 ? Math.sign(p.vx) : 0;
+        let tx = wild ? S.cam + 20 + Math.random() * (W - 40) : p.x + (mov && Math.random() < .6 ? mov : side) * (13 + Math.random() * 18);
+        if (Math.abs(tx - p.x) < 12) tx = p.x + (tx < p.x ? -1 : 1) * 14;
+        war.strays.push({ n, tx, t: 0, dur: .7 + Math.random() * .25 }); } }
+    for (const st of war.strays) { st.t += dt;
+      if (st.t > st.dur - .12 && !st.fired) { st.fired = true; if (war.sndCd <= 0) { sfx.shoot(); war.sndCd = .12; } }
+      if (st.t > st.dur) { st.done = true; const tx = st.tx; for (let i = 0; i < 12; i++) particles.push({ x: tx, y: GROUND - 2, vx: (Math.random() - .5) * 120, vy: -Math.random() * 110, life: .45, c: i % 2 ? st.n.c : "#ffffff", g: 300 }); shake = Math.max(shake, .06);
+        if (Math.abs(p.x - tx) < 9 && p.y > GROUND - 24) hazardHit({ type: "bolt" }); } }
+    war.strays = war.strays.filter(st => !st.done);
+  }
+  /* The scripted scene: one ninja walks in, the other lands like a meteor, a stare, the fight, and a Sparta-kick ending */
+  function ninjaPhys(war, n, dt, noLand) {
+    if (!n.air && !roofAt(war, n.x)) n.air = true;
+    if (n.air) { n.vy += 430 * dt; const ny = n.y + n.vy * dt, rr = roofAt(war, n.x); if (!noLand && rr && n.vy > 0 && n.y <= rr.top && ny >= rr.top) { n.y = rr.top; n.vy = 0; n.air = false; } else n.y = ny; }
+    n.x += n.vx * dt;
+  }
+  function warScript(war, dt, camL) {
+    const p = S.p, w = WORLDS[2], [A, B] = war.ninjas; war.st += dt;
+    if (war.phase === "wait") {
+      if (p.x < w.x0 + 170) return;
+      const first = Math.random() < .5 ? A : B, second = first === A ? B : A;
+      let i = war.roofs.findIndex(r => r.x - camL > 70 && r.w > 50); if (i < 0) i = 0;
+      const R1 = war.roofs[i], R2 = war.roofs[i + 1] || R1;
+      Object.assign(first, { hidden: false, x: R1.x + 4, y: R1.top, air: false, vx: 0, vy: 0, face: 1, flip: 0 });
+      war.cast = { first, second, R1, R2 }; war.phase = "walk"; war.st = 0; return;
+    }
+    const c = war.cast, f = c && c.first, s2 = c && c.second;
+    if (war.phase === "walk") {
+      f.face = 1;
+      if (!f.air) { const onR2 = c.R2 !== c.R1 && f.x > c.R2.x - 2;
+        if (!onR2 && f.x >= c.R1.x + c.R1.w - 5) { f.air = true; f.vy = -195; f.vx = 78; sfx.hop(); }
+        else if (onR2 && f.x >= c.R2.x + c.R2.w * .3) { f.vx = 0; war.phase = "meteor"; war.st = 0;
+          Object.assign(s2, { hidden: false, x: c.R2.x + c.R2.w * .72, y: -24, vy: 300, vx: 0, air: true, face: -1, meteor: true }); sfx.liftoff(); }
+        else f.vx = 42; }
+      ninjaPhys(war, f, dt); return;
+    }
+    if (war.phase === "meteor") {
+      war.smoke = war.smoke || []; for (let k = 0; k < 3; k++) war.smoke.push({ x: s2.x + (Math.random() - .5) * 4, y: s2.y - 6 - Math.random() * 6, vx: (Math.random() - .5) * 10, vy: -20, life: .6, f: true });
+      s2.y += 420 * dt;
+      if (s2.y >= c.R2.top) { s2.y = c.R2.top; s2.air = false; s2.meteor = false; s2.crouch = .5; boom(war, s2.x, s2.y - 2, true); shake = Math.max(shake, .3); sfx.boom(); war.phase = "stare"; war.st = 0; }
+      return;
+    }
+    if (war.phase === "stare") {                     // the look: a second and a half of nothing
+      f.face = Math.sign(s2.x - f.x) || 1; s2.face = -f.face; if (s2.crouch > 0) s2.crouch -= dt;
+      if (war.st > 1.6) { war.phase = "fight"; war.st = 0; war.front = (f.x + s2.x) / 2; A.cd = .2; B.cd = .5; war.heliIn = 9 + Math.random() * 5; war.strayIn = 1; }
+      return;
+    }
+    if (war.phase === "fight" && p.x > w.relicX - 420) {
+      const win = Math.random() < .5 ? A : B, lose = win === A ? B : A;
+      const mid = camL + W * .55, Rl = war.roofs.filter(r => r.w > 55).reduce((a, b) => Math.abs(b.x + b.w / 2 - mid) < Math.abs(a.x + a.w / 2 - mid) ? b : a);
+      Object.assign(lose, { x: Rl.x + Rl.w * .6, y: Rl.top, air: false, vy: 0, vx: 0, flip: .5 }); if (!(win.x > Rl.x && win.x < Rl.x + Rl.w)) Object.assign(win, { x: Rl.x - 30, y: Rl.top - 40, air: true, vy: -60, vx: 0 });
+      war.fin = { win, lose, Rl, dir: win.x < lose.x ? 1 : -1 }; war.phase = "finale"; war.st = 0; war.bolts = []; war.strays = [];
+      if (war.heli) war.heli.t = Math.max(war.heli.t, 6); return;
+    }
+    if (war.phase === "finale") {
+      const { win, lose, Rl, dir } = war.fin, edge = dir > 0 ? Rl.x + Rl.w - 2 : Rl.x + 2;
+      if (!war.fin.kicked) {
+        lose.face = -dir; lose.flip = 0; lose.vx = 0; if ((edge - lose.x) * dir > 0) lose.x += dir * 28 * dt; else lose.x = edge;   // backs up to the edge
+        win.sword = true; win.flip = 0; win.face = dir;
+        const onRl = !win.air && win.x > Rl.x - 1 && win.x < Rl.x + Rl.w + 1;
+        if (!onRl && !win.air) { win.air = true; win.vy = -220; win.vx = ((lose.x - dir * 14) - win.x) / .9; sfx.hop(); }
+        if (onRl) { const goal = lose.x - dir * 12; win.vx = Math.abs(goal - win.x) > 1 ? Math.sign(goal - win.x) * 36 : 0; }
+        ninjaPhys(war, win, dt);
+        if (onRl && Math.abs(win.x - (lose.x - dir * 12)) < 2 && lose.x === edge) { war.fin.hold = (war.fin.hold || 0) + dt;
+          if (war.fin.hold > 1.1) { war.fin.kicked = true; war.st = 0; win.kick = .45; win.vx = 0; Object.assign(lose, { air: true, vx: dir * 140, vy: -120, spin: true }); sfx.hurt(); shake = Math.max(shake, .2); } }
+        return;
+      }
+      if (win.kick > 0) win.kick -= dt;
+      if (!lose.hidden) { ninjaPhys(war, lose, dt, true); if (lose.y > GROUND + 10) lose.hidden = true; }
+      if (war.st > 1) win.raise = true;
+      if (war.st > 2.4) { win.raise = false; win.sword = false; win.face = 1; win.vx = 120; ninjaPhys(war, win, dt); if (!win.air && roofAt(war, win.x) && roofAt(war, win.x).x + roofAt(war, win.x).w - win.x < 6) { win.air = true; win.vy = -200; } if (win.x - camL > W + 30 || win.y > GROUND) { win.hidden = true; war.phase = "done"; } }
+    }
   }
   function ninjaSprite(n, x, y, t) {
     const run = !n.air && Math.abs(n.vx) > 20, f = Math.floor(t * 12) % 2, k = "#2a2340", fc = n.face;
     R(x - 4, y - 13, 9, 14, n.c + "26"); R(x - 3, y - 12, 7, 12, n.c + "22");
-    if (n.flip > 0) { const a = Math.floor(n.flip * 16) % 4; ctx.save(); ctx.translate(x, y - 6); ctx.rotate(a * Math.PI / 2 * -fc); R(-3, -5, 6, 10, k); R(-2, -4, 4, 2, n.c); ctx.restore(); return; }
-    R(x - 2, y - 11, 5, 4, k); R(x - 1 + (fc > 0 ? 1 : 0), y - 10, 3, 1, n.c);               // head + visor
+    if (n.hidden) return;
+    if (n.meteor) { R(x - 3, y - 12, 7, 12, "#ffb34788"); R(x - 2, y - 11, 5, 4, k); R(x - 2, y - 7, 5, 6, k); R(x - 1, y - 10, 3, 1, n.c); return; }
+    if (n.spin || n.flip > 0) { const a = Math.floor((n.spin ? t * 3 : n.flip) * 16) % 4; ctx.save(); ctx.translate(x, y - 6); ctx.rotate(a * Math.PI / 2 * -fc); R(-3, -5, 6, 10, k); R(-2, -4, 4, 2, n.c); ctx.restore(); return; }
+    R(x - 2, y - 11, 5, 4, k); R(x - 1 + (fc > 0 ? 1 : 0), y - 10, 3, 1, n.c); if (S.war.phase === "stare" && Math.floor(t * 8) % 2) R(x - 2 + (fc > 0 ? 1 : 0), y - 11, 5, 3, n.c + "55");               // head + visor
     R(x - 2, y - 7, 5, 4, k); R(x - 3 * fc - (fc > 0 ? 1 : 0), y - 8 + f, 2, 1, n.c); R(x - 5 * fc - (fc > 0 ? 1 : 0), y - 7 + f, 2, 1, n.c + "99"); R(x - 7 * fc - (fc > 0 ? 1 : 0), y - 6 + f, 2, 1, n.c + "55"); R(x - 2, y - 11, 5, 1, n.c + "88"); // body + scarf trail
     R(x + 2 * fc, y - 6, 2, 1, k); R(x + 4 * fc - (fc < 0 ? 1 : 0), y - 6, 1, 1, n.c);       // arm + muzzle glow
-    if (run) { R(x - 2 + f * 2, y - 3, 1, 3, k); R(x + 1 - f * 2, y - 3, 1, 3, k); } else { R(x - 2, y - 3, 1, 3, k); R(x + 1, y - 3, 1, 3, k); }
+    if (n.kick > 0) { R(x - 2 * fc, y - 3, 1, 3, k); R(fc > 0 ? x + 2 : x - 6, y - 5, 5, 2, k); }
+    else if (n.crouch > 0) { R(x - 3, y - 2, 7, 2, k); }
+    else if (run) { R(x - 2 + f * 2, y - 3, 1, 3, k); R(x + 1 - f * 2, y - 3, 1, 3, k); } else { R(x - 2, y - 3, 1, 3, k); R(x + 1, y - 3, 1, 3, k); }
+    if (n.raise) { for (let i = 0; i < 9; i++) R(x + 2 * fc, y - 13 - i, 1, 1, i < 2 ? "#8a8a9a" : "#e8f6ff"); R(x + 2 * fc - 1, y - 22, 3, 3, n.c + "55"); }
+    else if (n.sword) { for (let i = 0; i < 8; i++) R(x + fc * (3 + i), y - 7 - Math.floor(i / 3), 1, 1, i < 1 ? "#8a8a9a" : "#e8f6ff"); R(x + fc * 6, y - 9, 4 * fc || 1, 3, n.c + "33"); }
   }
   function drawWar(cam, t) {
     const war = S.war, w = WORLDS[2], o = cam * PAR; if (cam + W < w.x0 - 40 || cam > w.x0 + w.len + 40) return;
@@ -555,10 +629,8 @@
       R(x - rr, e.y - rr / 2, rr * 2, rr, "#ffb347"); R(x - rr / 2, e.y - rr / 3, rr, rr * .66, "#fff3b0"); ctx.globalAlpha = fade; }
     for (const g of war.glass) R(g.x - o, g.y, 1, 1, "#cfe8ff");
     ctx.globalAlpha = 1;
-    // stray-shot warning: a flickering line from the shooter to the spot near you
-    if (war.stray) { const st = war.stray, sx = st.n.x - o, sy = st.n.y - 6, ex = st.tx - cam, ey = GROUND - 1, on = st.t > .9 || Math.floor(st.t * (8 + st.t * 14)) % 2 === 0;
-      if (on) { const n = 40; for (let i = 0; i <= n; i++) { const k = i / n; R(sx + (ex - sx) * k, sy + (ey - sy) * k, 1, 1, st.t > .9 ? "#ffffff" : "#ff3b4ecc"); }
-        R(ex - 3, ey, 7, 1, "#ff3b4e"); R(ex, ey - 3, 1, 7, "#ff3b4e"); } }
+    for (const st of war.strays) { if (st.n.hidden) continue; const sx = st.n.x - o, sy = st.n.y - 6, ex = st.tx - cam, ey = GROUND - 1, late = st.t > st.dur - .12, on = late || Math.floor(st.t * (8 + st.t * 16)) % 2 === 0;
+      if (on) { const n = 40; for (let i = 0; i <= n; i++) { const k = i / n; R(sx + (ex - sx) * k, sy + (ey - sy) * k, 1, 1, late ? "#ffffff" : "#ff3b4ecc"); } R(ex - 3, ey, 7, 1, "#ff3b4e"); R(ex, ey - 3, 1, 7, "#ff3b4e"); } }
   }
 
   /* ---------- Vienna: the Riesenrad breaks loose and chases you to the end ---------- */
@@ -620,7 +692,7 @@
       if (h.snap > 0) h.snap -= dt;
       if (h.type === "vent") { const v = VENT_H(h); if (v > 8 && Math.abs(p.x - (h.x + 7)) < 9 && p.y > GROUND - v) hazardHit(h); continue; }
       if (h.type === "laser" && !LASER_ON(h)) continue;
-      if (h.type === "fence" && inX && p.y > GROUND - 12) { hazardHit(h); continue; }
+      if (h.type === "fence" && inX && p.y > GROUND - 19) { hazardHit(h); continue; }
       if (onFloor && inX) hazardHit(h);
     }
     if (land && land.spike && p.ground) { const half = land.w * .45, bad = land.spike === "l" ? p.x < land.x + half : p.x > land.x + land.w - half; if (bad) hazardHit(land); }
@@ -681,7 +753,9 @@
       }
       if (h.type === "canal") { R(x, GROUND, h.w, H - GROUND, "#2c4a63"); R(x, GROUND + 3, h.w, 1, "#5f88a8"); for (let i = 0; i < h.w; i += 7) R(x + ((i + Math.floor(t * 8)) % h.w), GROUND + 7 + (i % 2) * 5, 3, 1, "#8fb6d6");
         R(x - 3, GROUND - 1, 3, H - GROUND, "#8a8496"); R(x + h.w, GROUND - 1, 3, H - GROUND, "#8a8496"); R(x - 3, GROUND - 1, 3, 1, "#b8b2c4"); R(x + h.w, GROUND - 1, 3, 1, "#b8b2c4"); }
-      if (h.type === "fence") { R(x, GROUND - 7, h.w, 1, "#1d1826"); R(x, GROUND - 3, h.w, 1, "#1d1826"); for (let i = 0; i < h.w; i += 3) { R(x + i, GROUND - 10, 1, 10, "#1d1826"); R(x + i, GROUND - 11, 1, 1, "#c9a75a"); } }
+      if (h.type === "fence") { R(x + 1, GROUND - 18, 2, 18, "#3a3446"); R(x + h.w - 3, GROUND - 18, 2, 18, "#3a3446"); R(x - 1, GROUND - 2, 6, 2, "#3a3446"); R(x + h.w - 5, GROUND - 2, 6, 2, "#3a3446");
+        for (const by of [GROUND - 17, GROUND - 9]) { R(x - 1, by, h.w + 2, 5, "#ffffff"); for (let i = -4; i < h.w + 2; i += 6) for (let k = 0; k < 3; k++) R(x - 1 + Math.max(0, i + k), by + k + 1, 3, 1, "#e0262e"); R(x - 1, by + 5, h.w + 2, 1, "#00000055"); }
+        if (Math.floor(t * 3 + h.t) % 2) { R(x + 1, GROUND - 21, 3, 3, "#ffd84a"); R(x, GROUND - 22, 5, 5, "#ffd84a44"); } }
       if (h.type === "thorns") for (let i = 0; i < h.w; i += 4) { R(x + i, GROUND - 2, 4, 2, "#4a3a1c"); R(x + i + 1, GROUND - 5, 2, 3, "#6b5a2a"); R(x + i + 2, GROUND - 7, 1, 2, "#d8d0a0"); }
       if (h.type === "crevasse") { R(x, GROUND, h.w, H - GROUND, "#0b1830"); R(x, GROUND, 2, H - GROUND, "#bfe3f2"); R(x + h.w - 2, GROUND, 2, H - GROUND, "#8fbcd6");
         for (let i = 3; i < h.w - 3; i += 5) { R(x + i, GROUND + 18, 3, 4, "#dff4ff"); R(x + i + 1, GROUND + 15, 1, 3, "#dff4ff"); } }
@@ -1528,8 +1602,19 @@
   }
 
   /* ---------- Loop ---------- */
+  let paused = false, pauseSnap = null;
+  function setPause(on) {
+    if (on === paused) return; paused = on; keys = {}; pressed = {};
+    if (on) { pauseSnap = pauseSnap || document.createElement("canvas"); pauseSnap.width = W; pauseSnap.height = H; pauseSnap.getContext("2d").drawImage(cv, 0, 0); }
+    if (ac && musBus) musBus.gain.setTargetAtTime(on || !musOn ? 0 : .55, ac.currentTime, .08); sfx.ui();
+  }
   function tick(now) {
     if (!open) return;
+    if (paused) {
+      last = now; ctx.drawImage(pauseSnap, 0, 0); R(0, 0, W, H, "#05070dAA");
+      if (Math.floor(now / 450) % 2 === 0) { const cx = W / 2, cy = H / 2; R(cx - 13, cy - 15, 26, 30, "#00000066"); R(cx - 10, cy - 13, 8, 26, "#f2c94c"); R(cx + 2, cy - 13, 8, 26, "#f2c94c"); R(cx - 10, cy - 13, 8, 2, "#fff3b0"); R(cx + 2, cy - 13, 8, 2, "#fff3b0"); }
+      raf = requestAnimationFrame(tick); return;
+    }
     const dt = Math.min(.033, (now - last) / 1000); last = now; S.t += dt; const t = S.t;
     if (["platform", "cutscene", "boss", "bossIntro"].includes(S.mode)) S.playTime += dt;
     if (S.mode === "platform") updatePlatform(dt);
@@ -1559,7 +1644,8 @@
   /* ---------- Input ---------- */
   document.addEventListener("keydown", e => {
     if (!open) return;
-    if (e.key === "Escape") { close(); return; }
+    if (e.key === "Escape" || ((e.key === "p" || e.key === "P") && !(e.target.matches && e.target.matches("input")))) { if (["platform", "cutscene", "boss", "bossIntro"].includes(S.mode) || paused) { e.preventDefault(); setPause(!paused); } else if (e.key === "Escape") close(); return; }
+    if (paused) return;
     if (e.target.matches && e.target.matches("input,textarea")) return;
     if (S.mode === "question") { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) { e.preventDefault(); answer(S.qIndex, k); } return; }
     const onButton = e.target.closest && e.target.closest("button,a");
@@ -1573,6 +1659,8 @@
   });
   document.addEventListener("keyup", e => { keys[e.key] = false; if (e.key.length === 1) { keys[e.key.toLowerCase()] = false; keys[e.key.toUpperCase()] = false; } });
   addEventListener("blur", () => { keys = {}; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && open && S && ["platform", "cutscene", "boss", "bossIntro"].includes(S.mode)) setPause(true); });
+  cv.addEventListener("pointerdown", () => { if (paused) setPause(false); });
   function onButtonEl(e) { return !!(e.target.closest && e.target.closest("button,a,input,textarea")); }
   const hold = (el, k) => { const on = e => { e.preventDefault(); audio(); touch[k] = 1; if (k === "j") pressed.jump = true; }, off = () => (touch[k] = 0);
     el.addEventListener("pointerdown", on); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, off)); };
@@ -1615,11 +1703,11 @@
     fit();
     try { await Promise.race([document.fonts.load("8px 'Press Start 2P'"), new Promise(r => setTimeout(r, 250))]); } catch {}
     if (!built) { buildBackgrounds(); built = true; }
-    reset(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    paused = false; reset(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     $("#jgClose").focus();
     fetch("/api/leaderboard", { cache: "no-store" }).then(r => r.json()).then(d => { const e = d.entries && d.entries[0]; if (e && open) setTimeout(() => toast(`Top score: ${esc(e.name)}, ${fmt(e.score)}. Beat it.`, "#ff4fb8", true), 3200); }).catch(() => {});
   }
-  function close() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (S && !S.sent && S.answers.some(Boolean)) { try { navigator.sendBeacon("/api/run", new Blob([JSON.stringify(payload({ outcome: "left" }))], { type: "application/json" })); } catch {} S.sent = true; } open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function close() { paused = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (S && !S.sent && S.answers.some(Boolean)) { try { navigator.sendBeacon("/api/run", new Blob([JSON.stringify(payload({ outcome: "left" }))], { type: "application/json" })); } catch {} S.sent = true; } open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   $("#jgClose").addEventListener("click", close);
   const sndBtn = $("#jgSound");
   const setBtns = () => { const on = sfxOn || musOn; sndBtn.classList.toggle("off", !on); sndBtn.setAttribute("aria-pressed", String(on)); sndBtn.setAttribute("aria-label", on ? "Mute sound and music" : "Turn sound and music on"); };
