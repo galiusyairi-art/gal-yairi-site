@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gal Yairi — Résumé</title>
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-stretch:75% 100%;src:url(../assets/fonts/bricolage-grotesque-latin-standard-normal.woff2) format("woff2-variations")}
+@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../assets/fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations")}
+@page{size:A4;margin:0}
+:root{--ink:#0E1A2B;--gold:#A8853A;--gold-l:#C9A75A;--mist:#5B6676;--line:#E3DDD0;--paper:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 9.6pt/1.5 "Bricolage Grotesque",sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3{font-family:"Newsreader",Georgia,serif;font-weight:400;margin:0}
+p{margin:0}
+.page{width:210mm;height:297mm;position:relative;display:grid;grid-template-columns:64mm 1fr;page-break-after:always;overflow:hidden}
+.page:last-child{page-break-after:auto}
+.side{background:var(--ink);color:#E9E4D8;padding:0 9mm 12mm}
+.main{padding:16mm 15mm 12mm 12mm}
+.photo{margin:0 -9mm 8mm;height:72mm;position:relative;background:radial-gradient(60mm 60mm at 50% 60%,#1D3354,#0E1A2B 70%);overflow:hidden}
+.photo::before{content:"";position:absolute;left:50%;bottom:0;width:44mm;height:60mm;transform:translateX(-50%);border:.6pt solid var(--gold-l);border-bottom:0;border-radius:999px 999px 0 0;opacity:.8}
+.photo img{position:absolute;bottom:0;left:50%;transform:translateX(-46%);height:66mm;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,#000 70%,transparent 100%)}
+.side h2{font-size:12pt;color:var(--gold-l);margin:7mm 0 2.6mm;padding-bottom:1.6mm;border-bottom:.5pt solid rgba(201,167,90,.35)}
+.side h2:first-of-type{margin-top:0}
+.contact p{margin-bottom:1.6mm;font-size:8.8pt;word-break:break-word}
+.contact b{display:block;font-weight:500;color:#9FA9B8;font-size:7.6pt;letter-spacing:.04em}
+.side ul{list-style:none;margin:0;padding:0}
+.side li{font-size:8.8pt;margin-bottom:1.3mm}
+.edu p{font-size:8.8pt}
+.edu .t{font-family:"Newsreader",serif;font-size:10.5pt;color:#F3EEE3}
+.edu .m{color:#9FA9B8;margin-bottom:2.6mm}
+.name{font-size:34pt;line-height:1;letter-spacing:-.02em}
+.title{color:var(--gold);font-size:10.2pt;margin:3mm 0 6mm;letter-spacing:.02em}
+.summary{font-family:"Newsreader",serif;font-size:11.2pt;line-height:1.5;color:#26303F;padding-bottom:6mm;border-bottom:.5pt solid var(--line)}
+.main h2{font-size:13.5pt;margin:6mm 0 3mm;color:var(--ink)}
+.exp{display:grid;grid-template-columns:repeat(2,1fr);gap:3.4mm 6mm}
+.ex h3{font-size:10.6pt;margin-bottom:.6mm}
+.ex p{color:var(--mist);font-size:8.9pt;line-height:1.45}
+.job{padding:3.2mm 0;border-bottom:.5pt solid var(--line);break-inside:avoid}
+.job:last-child{border-bottom:0}
+.job-head{display:flex;justify-content:space-between;align-items:baseline;gap:4mm}
+.job h3{font-size:11.6pt}
+.job .when{color:var(--gold);font-size:8.6pt;white-space:nowrap}
+.job .org{color:var(--mist);font-size:9pt;margin:.4mm 0 1.6mm}
+.job ul{margin:0;padding-left:3.6mm}
+.job li{margin-bottom:.8mm;color:#2C3644}
+.job li::marker{color:var(--gold-l)}
+.foot{position:absolute;bottom:7mm;right:15mm;font-size:7.6pt;color:#9AA2AE}
+.quote{margin-top:8mm;font-family:"Newsreader",serif;font-size:11pt;line-height:1.45;color:#E9E4D8;border-left:.8pt solid var(--gold-l);padding-left:3.5mm}
+</style>
+</head>
+<body>
+
+<section class="page">
+  <aside class="side">
+    <div class="photo"><img src="gal-cv.png" alt=""></div>
+    <h2>Contact</h2>
+    <div class="contact">
+      <p><b>Email</b>galiusyairi@gmail.com</p>
+      <p><b>LinkedIn</b>linkedin.com/in/gal-yairi-21266493</p>
+      <p><b>Website</b>galyairi.com</p>
+      <p><b>Based in</b>Vienna, Austria</p>
+    </div>
+    <h2>Core expertise</h2>
+    <ul>
+      <li>Executive leadership and strategy</li>
+      <li>Management of educational institutions</li>
+      <li>UX/UI and product design</li>
+      <li>Game design for learning</li>
+      <li>Trading and capital markets</li>
+      <li>Teaching and curriculum design</li>
+      <li>Team building and mentoring</li>
+      <li>Fundraising and partnerships</li>
+    </ul>
+    <h2>Education</h2>
+    <div class="edu">
+      <p class="t">B.A., Education and Behavioral Science</p>
+      <p class="m">Ben-Gurion University, 2012–2015<br>Psychology, sociology, anthropology, education. Three published papers.</p>
+      <p class="t">Programming</p>
+      <p class="m">HackerU College, 2013–2014</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <h1 class="name">Gal Yairi</h1>
+    <p class="title">Chief Executive Officer in education and technology</p>
+    <p class="summary">Executive who has led at every level of education: a company, an academic institution, a study program and the classroom itself. CEO of VIScool and Deputy Director of IAC College of Animation, with eleven years of UX/UI and product design, a decade as lead lecturer, deep knowledge of capital markets, and a track record of turning motivation science into products people choose to use.</p>
+
+    <h2>Areas of strength</h2>
+    <div class="exp">
+      <div class="ex"><h3>Executive leadership</h3><p>CEO of VIScool, previously its Vice President. Sets direction, builds teams and leads the company.</p></div>
+      <div class="ex"><h3>Institutional management</h3><p>Deputy Director of IAC College and founder and head of its UX/UI program.</p></div>
+      <div class="ex"><h3>UX/UI design</h3><p>Eleven years designing complex, high-stakes systems in defence, medical, finance, gaming and mobile.</p></div>
+      <div class="ex"><h3>Game design for education</h3><p>Educational games, storytelling and board games built on intrinsic motivation, not points and badges.</p></div>
+      <div class="ex"><h3>Capital markets</h3><p>Extensive hands-on knowledge of trading and capital markets. Builds AI tools for market analysis.</p></div>
+      <div class="ex"><h3>Teaching</h3><p>Lead lecturer for a decade. Developed an original, motivation-based teaching method and trains teachers to use it.</p></div>
+    </div>
+
+    <h2>Experience</h2>
+    <div class="job">
+      <div class="job-head"><h3>Chief Executive Officer and Co-founder</h3><span class="when">2022 – present</span></div>
+      <p class="org">VIScool, education technology</p>
+      <ul>
+        <li>Co-founded the company in 2022 and leads it as CEO; previously served as Vice President.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Deputy Director</h3><span class="when">2024 – present</span></div>
+      <p class="org">IAC College of Animation</p>
+      <ul>
+        <li>Co-leads the running of the college: academic programs, faculty, operations and budgets.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Founder and Head of the UX/UI Program</h3><span class="when">2018 – present</span></div>
+      <p class="org">IAC College of Animation</p>
+      <ul>
+        <li>Built the program from the ground up: curriculum, teaching team and course structure.</li>
+        <li>Lead lecturer. Designed and refined a gamified, motivation-based teaching method used across the program.</li>
+      </ul>
+    </div>
+  </main>
+  <span class="foot">1 / 2</span>
+</section>
+
+<section class="page">
+  <aside class="side" style="padding-top:16mm">
+    <h2>Tools</h2>
+    <ul>
+      <li>Figma, Adobe XD, Sketch, Axure</li>
+      <li>InDesign, Illustrator</li>
+      <li>Heat maps and eye tracking</li>
+      <li>Miro, Jira, Slack, Google Workspace</li>
+      <li>AI prototyping and no-code tools</li>
+    </ul>
+    <h2>Original work</h2>
+    <div class="edu">
+      <p class="t">The Big Five of Education</p>
+      <p class="m">An original framework that maps learners the way the Big Five maps personality, as a basis for adaptive learning.</p>
+      <p class="t">Learning by playing</p>
+      <p class="m">A gamified teaching method built on intrinsic motivation, taught to teachers in workshops.</p>
+    </div>
+    <h2>Speaking</h2>
+    <ul>
+      <li>UX/UI and product design</li>
+      <li>Game design and gamification</li>
+      <li>Psychology of learning</li>
+      <li>Israeli gaming industry review, 2025</li>
+    </ul>
+    <p class="quote">A good lesson and a good game ask the same question: why would anyone want to play the next round?</p>
+  </aside>
+  <main class="main">
+    <h2 style="margin-top:0">Experience, continued</h2>
+    <div class="job">
+      <div class="job-head"><h3>Founder</h3><span class="when">2019</span></div>
+      <p class="org">Edventure, second venture</p>
+      <ul>
+        <li>Built a product that lets teachers create their own game-based learning experiences.</li>
+        <li>Backed by two private investors and the Israeli Ministry of Education.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Game Designer</h3><span class="when">2017 – present</span></div>
+      <p class="org">Independent</p>
+      <ul>
+        <li>Educational games, storytelling, mobile games, learning gamification and board games.</li>
+        <li>Trained teachers to bring game mechanics into their classrooms.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Founder</h3><span class="when">2016</span></div>
+      <p class="org">WeMake, first venture</p>
+      <ul>
+        <li>Gamification for teachers. Took it from concept to launch, owning product, design, UX and content.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Mentor and Consultant</h3><span class="when">2016 – present</span></div>
+      <p class="org">Education, UX design, game design and finance</p>
+      <ul>
+        <li>Advises companies and founders on product, learning design and how to improve their teaching.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Senior UX/UI Designer and Data Architect</h3><span class="when">2014 – present</span></div>
+      <p class="org">Gaming, finance, defence, medical, mobile apps, complex systems</p>
+      <ul>
+        <li>Designed complex, high-stakes systems, including a military command and control system.</li>
+        <li>Led design from research and information architecture to final UI, using heat maps and eye tracking.</li>
+      </ul>
+    </div>
+  </main>
+  <span class="foot">2 / 2</span>
+</section>
+</body>
+</html>

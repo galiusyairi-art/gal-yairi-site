@@ -4,7 +4,7 @@
   const $ = s => document.querySelector(s);
   const J = $("#journey"), world = $("#jWorld"), far = $("#jFar"), mid = $("#jMid"), track = $("#jTrack");
   const card = $("#jCard"), help = $("#jHelp"), prog = $("#jProg"), coinsEl = $("#jCoins");
-  const L = v => window.GY.L(v);
+  const L = v => (v && typeof v === "object" ? v.en : v);
   const D = window.DATA.journey;
 
   const GROUND = () => (innerHeight < 600 ? 90 : 130);
@@ -94,11 +94,11 @@
   function finish() {
     if (ended) return; ended = true;
     const e = D.end;
-    show(`<p class="yr">🏁 ${collected}/${coins.length} ${L({ en: "skills", he: "יכולות" })}</p><h3>${L(e.t)}</h3><p>${L(e.p)}</p>
+    show(`<p class="yr">🏁 ${collected}/${coins.length} skills</p><h3>${L(e.t)}</h3><p>${L(e.p)}</p>
       <div class="end-actions"><a class="btn btn-play" href="#contact" id="jEndContact">${L(e.a)}</a><button class="btn btn-ghost" id="jEndBack">${L(e.b)}</button></div>`);
     $("#jEndContact").addEventListener("click", () => close());
     $("#jEndBack").addEventListener("click", close);
-    window.GY.unlock("journey"); window.GY.confetti();
+    window.goldDust && window.goldDust();
   }
 
   function tick(now) {
@@ -181,7 +181,7 @@
   $("#jClose").addEventListener("click", close);
   $("#jSkip").addEventListener("click", () => { p.x = gateX - 10; });
   $("#playBtn").addEventListener("click", startGame);
-  $("#playBtn2").addEventListener("click", startGame);
+  $("#meeple").addEventListener("click", startGame);
+  window.openJourney = startGame;
   addEventListener("resize", () => { if (open) { const x = p.x; build(); p.x = x; stage = -1; } });
-  document.addEventListener("gy:lang", () => { if (open) { build(); stage = -1; ended = false; collected = 0; coinsEl.textContent = "0"; } });
 })();
