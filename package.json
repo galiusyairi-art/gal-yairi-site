@@ -1,0 +1,10 @@
+{
+  "name": "gal-yairi-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Personal site of Gal Yairi, with the journey game API",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ioredis": "^5.4.1" }
+}

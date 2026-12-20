@@ -254,6 +254,47 @@
       milestones: [ { x: 150, y: "2026", t: "CEO & Managing Director", p: "WIScool GmbH, an education-technology R&D company in Vienna." } ],
       skills: ["Executive leadership", "Strategy", "R&D management", "Team building", "European markets"] },
   ];
+  /* Questions between worlds: no right answer, four distinct directions of thought.
+     Each option maps to one compass direction. */
+  const QUESTIONS = [
+    { q: "A student aces every test but has stopped asking questions. What worries you most?",
+      o: [ { t: "The system rewards answers, not questions. We built this.", k: "architect" },
+           { t: "No adult has noticed. Somewhere, a relationship went quiet.", k: "mentor" },
+           { t: "Not much yet. Curiosity follows competence; it will come back.", k: "pragmatist" },
+           { t: "They have learned that being wrong is costly. That is the real lesson.", k: "explorer" } ] },
+    { q: "You can change one thing about how school feels to students. What do you change?",
+      o: [ { t: "Choice: they decide what to learn and how.", k: "explorer" },
+           { t: "Progress: every student sees exactly how far they have come.", k: "pragmatist" },
+           { t: "Belonging: no student goes a day feeling invisible.", k: "mentor" },
+           { t: "Stakes: their work solves real problems for real people.", k: "architect" } ] },
+    { q: "AI can now tutor every student, one to one. What becomes the teacher's main job?",
+      o: [ { t: "Coach: motivation, habits and the human bond.", k: "mentor" },
+           { t: "Designer: building the challenges and experiences AI cannot.", k: "architect" },
+           { t: "Provocateur: asking the questions that make students think for themselves.", k: "explorer" },
+           { t: "Still teaching. AI is a tool, not a revolution.", k: "pragmatist" } ] },
+    { q: "Unlimited budget, one decision for a whole school system. What do you fund?",
+      o: [ { t: "Teachers: better pay, smaller classes, real time to prepare.", k: "mentor" },
+           { t: "Freedom: remove most mandatory curriculum and testing.", k: "explorer" },
+           { t: "Data: a system that shows every child's needs in real time.", k: "architect" },
+           { t: "Early years: everything that happens before age six.", k: "pragmatist" } ] },
+  ];
+  const COMPASS = {
+    architect: { name: "The Architect", line: "You fix learning by redesigning the system around it." },
+    mentor: { name: "The Mentor", line: "You believe learning travels through relationships." },
+    explorer: { name: "The Explorer", line: "You believe people learn best when they are free to choose." },
+    pragmatist: { name: "The Pragmatist", line: "You believe mastery and strong foundations come first." },
+  };
+  const VAULT = [
+    "Curiosity is not a personality trait. It is what happens when a question is just hard enough.",
+    "A good game never tells you to have fun. It gives you a reason to try once more.",
+    "Technology should take the paperwork, never the relationship.",
+    "Leadership in education is mostly removing what stands between good people and their students.",
+  ];
+  const RANKS = [ { min: 17000, r: "S", t: "Visionary" }, { min: 13000, r: "A", t: "Strategist" }, { min: 9000, r: "B", t: "Practitioner" }, { min: 0, r: "C", t: "Apprentice" } ];
+  const rankOf = s => RANKS.find(x => s >= x.min);
+  const fmt = n => Math.round(n).toLocaleString("en");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
   let LEVEL_END = 0;
   WORLDS.forEach(w => { w.x0 = LEVEL_END; LEVEL_END += w.len; w.relicX = w.x0 + w.len - 120; });
   const worldAt = x => { for (let i = 0; i < WORLDS.length; i++) if (x < WORLDS[i].x0 + WORLDS[i].len) return i; return WORLDS.length - 1; };
@@ -412,7 +453,7 @@
 
   /* ---------- HUD + overlays ---------- */
   const hud = { gems: $("#jgGems"), gemsT: $("#jgGemsT"), relics: $("#jgRelics"), hearts: $("#jgHearts"), boss: $("#jgBoss"), bossBar: $("#jgBossBar"),
-    toasts: $("#jgToasts"), card: $("#jgCard"), center: $("#jgCenter"), banner: $("#jgBanner") };
+    toasts: $("#jgToasts"), card: $("#jgCard"), center: $("#jgCenter"), banner: $("#jgBanner"), score: $("#jgScore") };
   const relicImgs = RELICS.map((r, i) => { const [a, ax] = makeCanvas(24, 24); ax.drawImage(r, 0, 0, 24, 24); const [b, bx] = makeCanvas(24, 24); bx.drawImage(RELIC_SIL[i], 0, 0, 24, 24); return { on: a.toDataURL(), off: b.toDataURL() }; });
   function renderRelics() {
     hud.relics.innerHTML = WORLDS.map((w, i) => `<span class="slot${S.relics[i] ? " got" : ""}"><img src="${S.relics[i] ? relicImgs[i].on : relicImgs[i].off}" alt="${S.relics[i] ? w.relic.name : "Relic not found yet"}"></span>`).join("");
@@ -421,8 +462,8 @@
     const show = S.ship && ["boss", "bossIntro", "dead"].includes(S.mode);
     hud.hearts.innerHTML = show ? Array.from({ length: 5 }, (_, i) => `<i class="${i < S.ship.hp ? "on" : ""}"></i>`).join("") : "";
   }
-  function toast(text, color) {
-    const d = document.createElement("div"); d.className = "jg-toast"; d.innerHTML = `<i style="background:${color}"></i><span>+ ${text}</span>`;
+  function toast(text, color, plain) {
+    const d = document.createElement("div"); d.className = "jg-toast"; d.innerHTML = `<i style="background:${color}"></i><span>${plain ? "" : "+ "}${text}</span>`;
     hud.toasts.prepend(d); while (hud.toasts.children.length > 4) hud.toasts.lastChild.remove();
     setTimeout(() => d.classList.add("out"), 3600); setTimeout(() => d.remove(), 4100);
   }
@@ -432,16 +473,18 @@
   function centerPanel(html) { hud.center.innerHTML = html; hud.center.hidden = !html; }
 
   /* ---------- State ---------- */
-  let S, level, keys = {}, pressed = {}, open = false, raf, last, shake = 0, particles = [], lastFocus;
+  let S, level, keys = {}, pressed = {}, open = false, raf, last, shake = 0, particles = [], floaters = [], lastFocus, shownScore = 0;
   const touch = { l: 0, r: 0, j: 0, drag: false, tx: 0, ty: 0 };
   function reset() {
     level = buildLevel();
     S = { mode: "platform", t: 0, cam: 0, p: { x: 110, y: GROUND, vx: 0, vy: 0, ground: true, face: 1, anim: 0, coyote: 0, buffer: 0, hidden: false },
-      relics: [false, false, false, false], gems: 0, worldSeen: -1, signs: new Set(), cut: null, ship: null, boss: null, shots: [], enemyShots: [], drops: [], startTime: performance.now() };
-    hud.gemsT.textContent = level.gems.length; hud.gems.textContent = "0"; particles = []; cardTimer = 0;
+      relics: [false, false, false, false], gems: 0, score: 0, playTime: 0, answers: [], runId: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), sent: false, worldSeen: -1, signs: new Set(), cut: null, ship: null, boss: null, shots: [], enemyShots: [], drops: [], startTime: performance.now() };
+    hud.gemsT.textContent = level.gems.length; hud.gems.textContent = "0"; particles = []; floaters = []; cardTimer = 0; shownScore = 0; hud.score.textContent = "0";
     hud.boss.hidden = true; centerPanel(""); hud.card.classList.remove("show"); hud.toasts.innerHTML = "";
     renderRelics(); renderHearts(); root.classList.remove("boss-mode"); $("#jgSkip").hidden = false; music.name = "~";
   }
+
+  function addScore(n, x, y, world) { S.score += n; floaters.push({ x, y, text: "+" + n, life: 1, world }); }
 
   /* ---------- Platform mode ---------- */
   const SPEED = 92, JUMP = 238, G = 720;
@@ -470,19 +513,20 @@
     if (wi !== S.worldSeen) { S.worldSeen = wi; const w = WORLDS[wi]; banner(`World ${wi + 1}`, w.name, w.years); sfx.world(); playMusic(w.key); }
     WORLDS.forEach((w, i) => w.milestones.forEach((m, j) => { const id = i + "-" + j; if (!S.signs.has(id) && p.x > w.x0 + m.x - 12) { S.signs.add(id); showCard(m, w); sfx.card(); } }));
     for (const g of level.gems) if (!g.got && Math.abs(g.x - p.x) < 11 && g.y > p.y - 30 && g.y < p.y + 6) {
-      g.got = true; S.gems++; hud.gems.textContent = S.gems; const cols = WORLDS[g.world].gem; toast(g.label, cols[0]); sfx.gem();
+      g.got = true; S.gems++; hud.gems.textContent = S.gems; addScore(100, g.x, g.y - 8, true); const cols = WORLDS[g.world].gem; toast(g.label, cols[0]); sfx.gem();
       hud.gems.parentElement.classList.remove("bump"); void hud.gems.offsetWidth; hud.gems.parentElement.classList.add("bump");
       for (let i = 0; i < 16; i++) particles.push({ x: g.x, y: g.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .8) * 120, life: .6, c: cols[i % 2], g: 200 });
     }
     WORLDS.forEach((w, i) => { if (!S.relics[i] && Math.abs(w.relicX - p.x) < 12) collectRelic(i); });
+    if (S.qTimer > 0 && (S.qTimer -= dt) <= 0) askQuestion(S.qIndex);
   }
   function collectRelic(i) {
-    S.relics[i] = true; renderRelics(); sfx.relic(); shake = .25;
+    S.relics[i] = true; renderRelics(); sfx.relic(); shake = .25; addScore(1000, WORLDS[i].relicX, GROUND - 50, true);
     const w = WORLDS[i];
     for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; particles.push({ x: w.relicX, y: GROUND - 34, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, life: .9, c: w.gem[k % 3], g: 0 }); }
     const slot = hud.relics.children[i]; slot.classList.add("pop"); setTimeout(() => slot.classList.remove("pop"), 900);
     banner("Relic found", w.relic.name, w.relic.text, 3.6);
-    if (i === WORLDS.length - 1) startCutscene();
+    S.qTimer = 1.5; S.qIndex = i;
   }
   function dust(x, y, n) { for (let i = 0; i < n; i++) particles.push({ x, y: y - 1, vx: (Math.random() - .5) * 60, vy: -Math.random() * 30, life: .35, c: "#ffffff88", g: 60 }); }
   function drawLevel(t) {
@@ -505,6 +549,32 @@
     if (!p.ground) img = set.jump; else if (Math.abs(p.vx) > 20) img = Math.floor(p.anim / 14) % 2 ? set.runA : set.runB;
     R(p.x - cam - 6, GROUND + 1, 12, 2, "#00000044");
     ctx.drawImage(img, Math.round(p.x - cam - 8), Math.round(p.y - 24));
+  }
+
+  /* ---------- Questions between worlds ---------- */
+  function askQuestion(i) {
+    if (S.answers[i]) return;
+    S.mode = "question"; keys = {}; hud.card.classList.remove("show"); hud.banner.classList.remove("show"); sfx.card();
+    const Q = QUESTIONS[i];
+    centerPanel(`<div class="jg-panel jg-q" role="dialog" aria-label="A question from Gal"><small>${WORLDS[i].name} complete. A question before you go on.</small>
+      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}"><b>${"ABCD"[k]}</b><span>${o.t}</span></button>`).join("")}</div>
+      <p class="hint">No right answer. Your choice goes privately to Gal, and thinking earns 250 points.</p></div>`);
+    hud.center.querySelectorAll(".jg-opt").forEach(b => b.addEventListener("click", () => answer(i, +b.dataset.k)));
+    hud.center.querySelector(".jg-opt").focus();
+  }
+  function answer(i, k) {
+    if (S.mode !== "question") return;
+    const Q = QUESTIONS[i], o = Q.o[k];
+    S.answers[i] = { q: Q.q, a: o.t, letter: "ABCD"[k], k: o.k };
+    sfx.power(); centerPanel(""); keys = {};
+    addScore(250, S.p.x, S.p.y - 34, true); toast("250 for thinking", "#f2d27a", true);
+    if (i === WORLDS.length - 1) startCutscene(); else { S.mode = "platform"; }
+  }
+  function compass() {
+    const list = S.answers.filter(Boolean); if (!list.length) return null;
+    const c = {}; let best = null;
+    list.forEach(a => { c[a.k] = (c[a.k] || 0) + 1; if (!best || c[a.k] >= c[best]) best = a.k; });
+    return COMPASS[best];
   }
 
   /* ---------- Cut-scene: the pod lands, Gal boards, lift-off ---------- */
@@ -552,7 +622,7 @@
       if (sh.missile) { const dx = b.x - sh.x, dy = b.y + 10 - sh.y, d = Math.hypot(dx, dy) || 1; sh.vx = lerp(sh.vx, dx / d * 180, dt * 3); sh.vy = lerp(sh.vy, dy / d * 180, dt * 3); sh.x += sh.vx * dt; sh.life -= dt;
         if (Math.random() < .6) particles.push({ x: sh.x, y: sh.y + 3, vx: 0, vy: 20, life: .3, c: "#cfcfcf88", g: 0 }); }
       sh.y += sh.vy * dt;
-      if (!b.dead && sh.x > b.x - 36 && sh.x < b.x + 36 && sh.y > b.y - 26 && sh.y < b.y + 42) { sh.dead = true; b.hp -= sh.missile ? 6 : 1; b.flash = .06; sfx.bossHit();
+      if (!b.dead && sh.x > b.x - 36 && sh.x < b.x + 36 && sh.y > b.y - 26 && sh.y < b.y + 42) { sh.dead = true; b.hp -= sh.missile ? 6 : 1; b.flash = .06; sfx.bossHit(); S.score += sh.missile ? 60 : 10;
         for (let i = 0; i < (sh.missile ? 14 : 3); i++) particles.push({ x: sh.x, y: sh.y, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, life: .3, c: sh.missile ? "#ffb347" : "#f2d27a", g: 0 });
         if (sh.missile) { sfx.pop(); shake = .12; } }
     }
@@ -580,7 +650,7 @@
     S.drops = S.drops.filter(d => !d.dead && d.y < H + 10);
     s.inv -= dt;
     hud.bossBar.style.width = Math.max(0, b.hp / BOSS_HP * 100) + "%";
-    if (!b.dead && b.hp <= 0) { b.dead = true; b.deadT = 0; S.enemyShots = []; S.drops = []; sfx.boom(); playMusic(""); }
+    if (!b.dead && b.hp <= 0) { b.dead = true; b.deadT = 0; S.enemyShots = []; S.drops = []; sfx.boom(); playMusic(""); addScore(3000, b.x, b.y, false); }
     if (b.dead) { b.deadT += dt; shake = .15;
       if (Math.random() < .25) { sfx.pop(); for (let i = 0; i < 10; i++) particles.push({ x: b.x + (Math.random() - .5) * 60, y: b.y + (Math.random() - .5) * 50, vx: (Math.random() - .5) * 140, vy: (Math.random() - .5) * 140, life: .6, c: ["#ffb347", "#fff3b0", "#ffffff", "#c13fd6"][i % 4], g: 0 }); }
       if (b.deadT > 1.8 && b.deadT < 1.85) for (let i = 0; i < 30; i++) S.enemyShots.push({ x: b.x, y: b.y, vx: (Math.random() - .5) * 160, vy: (Math.random() - .5) * 160, k: "paper", r: Math.random() * 6, harmless: true });
@@ -603,17 +673,106 @@
   }
   function gameOver() {
     if (!open || S.mode !== "boss") return; S.mode = "dead"; S.deadAt = performance.now(); playMusic(""); sfx.gameOver();
-    centerPanel(`<div class="jg-panel"><small>Game over</small><h2>The paperwork won this round</h2><p>The Bureaucraken still has ${Math.max(1, Math.ceil(S.boss.hp / BOSS_HP * 100))}% of its forms. The journey starts again from the jungle.</p><button class="jg-btn" id="jgRetry">Start again</button><p class="hint">or press Space</p></div>`);
-    $("#jgRetry").addEventListener("click", reset); $("#jgRetry").focus();
+    endScreen(false);
   }
   function victory() {
     S.mode = "victory"; window.goldDust && window.goldDust(); sfx.victory(); setTimeout(() => open && S.mode === "victory" && playMusic("victory"), 1800);
-    const secs = Math.round((performance.now() - S.startTime) / 1000);
-    centerPanel(`<div class="jg-panel win"><img src="/assets/gal-pixel.png" alt="Pixel portrait of Gal"><small>Level complete</small><h2>Bureaucracy defeated</h2><p>Teachers got their time back. That is the job, in one sentence.</p>
-      <ul class="jg-stats"><li><b>${S.gems}/${level.gems.length}</b>skills</li><li><b>4/4</b>relics</li><li><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</b>time</li></ul>
-      <div class="jg-actions"><a class="jg-btn" href="#contact" id="jgTalk">Start a conversation</a><button class="jg-btn ghost" id="jgAgain">Play again</button><button class="jg-btn ghost" id="jgBack">Back to the site</button></div></div>`);
-    $("#jgTalk").addEventListener("click", close); $("#jgAgain").addEventListener("click", reset); $("#jgBack").addEventListener("click", close); $("#jgTalk").focus();
+    endScreen(true);
   }
+  let best = 0; try { best = +localStorage.getItem("gy-best") || 0; } catch {}
+  function endScreen(won) {
+    const secs = Math.round(S.playTime), base = S.score, bonus = [];
+    if (won) {
+      bonus.push(["Hearts left", S.ship.hp * 500]);
+      if (S.ship.hp === 5) bonus.push(["No damage", 2000]);
+      if (S.gems === level.gems.length) bonus.push(["Every skill", 1500]);
+      bonus.push(["Time", Math.max(0, 3000 - secs * 10)]);
+    }
+    const total = base + bonus.reduce((s, b) => s + b[1], 0); S.score = total; S.final = total;
+    const rk = rankOf(total), cp = compass(), isBest = total > best;
+    if (isBest) { best = total; try { localStorage.setItem("gy-best", String(total)); } catch {} }
+    S.end = { won, rank: rk, compass: cp };
+    postRun({ outcome: won ? "win" : "lose" });
+    const vault = won ? `<details class="jg-vault"><summary>Unlocked: 4 notes from Gal</summary><ol>${VAULT.map((v, i) => `<li><b>${WORLDS[i].relic.name}</b>${v}</li>`).join("")}</ol></details>` : "";
+    centerPanel(`<div class="jg-panel jg-end ${won ? "win" : ""}">
+      <div class="jg-end-head">
+        <div class="jg-rank r-${rk.r}"><b>${rk.r}</b><span>${rk.t}</span></div>
+        <div><small>${won ? "Level complete" : "Game over"}</small><h2>${won ? "Bureaucracy defeated" : "The paperwork won this round"}</h2>
+        <p>${won ? "Teachers got their time back. That is the job, in one sentence." : `The Bureaucraken kept ${Math.max(1, Math.ceil(S.boss.hp / BOSS_HP * 100))}% of its forms. Failure is feedback: you now know its patterns.`}</p></div>
+      </div>
+      <ul class="jg-stats">
+        <li><b class="count" data-to="${total}">0</b>score</li><li><b>${S.gems}/${level.gems.length}</b>skills</li><li><b>${S.relics.filter(Boolean).length}/4</b>relics</li><li><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</b>time</li>
+      </ul>
+      ${bonus.length ? `<p class="jg-bonus">${bonus.filter(b => b[1] > 0).map(b => `${b[0]} +${fmt(b[1])}`).join("&nbsp;&nbsp; ")}</p>` : ""}
+      <p class="jg-best">${isBest ? "New personal best." : `Your best: ${fmt(best)}`}</p>
+      ${cp ? `<div class="jg-compass"><small>Your education compass</small><b>${cp.name}</b><span>${cp.line}</span></div>` : ""}
+      ${vault}
+      <form class="jg-form" id="jgForm" autocomplete="off">
+        <label>Your name for the leaderboard<input id="jgName" maxlength="16" required placeholder="Name"></label>
+        <label>${won ? "Last question:" : "One question:"} what is the one thing you would fix in education?<textarea id="jgIdea" maxlength="300" rows="2" placeholder="Optional. Goes privately to Gal."></textarea></label>
+        <p class="jg-note">Your name and score appear publicly. Your answers go privately to Gal.</p>
+        <p class="jg-err" id="jgErr" role="alert"></p>
+        <div class="jg-actions"><button class="jg-btn" type="submit">Save my score</button>${won ? "" : `<button class="jg-btn ghost" type="button" id="jgRetry">Start again</button>`}</div>
+      </form>
+      <div class="jg-lb" id="jgLb" hidden></div>
+      <div class="jg-actions jg-after" id="jgAfter" hidden>
+        ${won ? `<button class="jg-btn" id="jgCardBtn" type="button">Download my victory card</button><a class="jg-btn ghost" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(location.origin)}">Share on LinkedIn</a>` : ""}
+        <a class="jg-btn ${won ? "ghost" : ""}" href="#contact" id="jgTalk">Start a conversation</a>
+        <button class="jg-btn ghost" id="jgAgain" type="button">${won ? "Play again" : "Start again"}</button>
+        <button class="jg-btn ghost" id="jgBack" type="button">Back to the site</button>
+      </div>
+    </div>`);
+    countUp(hud.center.querySelector(".count"));
+    const f = $("#jgForm"); f.addEventListener("submit", e => { e.preventDefault(); submitScore(); });
+    const r = $("#jgRetry"); if (r) r.addEventListener("click", reset);
+    $("#jgTalk").addEventListener("click", close); $("#jgAgain").addEventListener("click", reset); $("#jgBack").addEventListener("click", close);
+    const cb = $("#jgCardBtn"); if (cb) cb.addEventListener("click", downloadCard);
+    setTimeout(() => { const n = $("#jgName"); if (n) { try { n.value = localStorage.getItem("gy-name") || ""; } catch {} n.focus(); } }, 400);
+  }
+  function countUp(el) { if (!el) return; const to = +el.dataset.to, t0 = performance.now(); (function f(now) { const k = Math.min(1, (now - t0) / 1200); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && open) requestAnimationFrame(f); })(t0); }
+  function payload(extra) {
+    const cp = compass();
+    return Object.assign({ runId: S.runId, score: S.final != null ? S.final : S.score, rank: S.end ? S.end.rank.r : "", compass: cp ? cp.name : "", gems: S.gems, gemsTotal: level.gems.length,
+      relics: S.relics.filter(Boolean).length, time: Math.round(S.playTime), answers: S.answers.filter(Boolean).map(a => ({ q: a.q, a: a.a, letter: a.letter })) }, extra);
+  }
+  function postRun(extra) { S.sent = true; fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload(extra)) }).catch(() => {}); }
+  async function submitScore() {
+    const name = $("#jgName").value.trim(), idea = $("#jgIdea").value.trim(), err = $("#jgErr"); err.textContent = "";
+    if (!name) { err.textContent = "Please type a name."; return; }
+    const btn = $("#jgForm button[type=submit]"); btn.disabled = true; btn.textContent = "Saving...";
+    try {
+      const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload({ outcome: S.end.won ? "win" : "lose", name, idea, final: true })) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not save. Try again.");
+      try { localStorage.setItem("gy-name", name); } catch {}
+      S.playerName = name; sfx.relic();
+      $("#jgForm").remove(); await showLeaderboard(d.id, d.place); $("#jgAfter").hidden = false; const first = $("#jgAfter .jg-btn"); first && first.focus();
+    } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = "Save my score"; }
+  }
+  async function showLeaderboard(myId, place) {
+    const box = $("#jgLb"); box.hidden = false; box.innerHTML = "<p>Loading the leaderboard...</p>";
+    try {
+      const d = await (await fetch("/api/leaderboard", { cache: "no-store" })).json();
+      box.innerHTML = `<h3>Leaderboard</h3><ol>${d.entries.map((e, i) => `<li class="${e.id === myId ? "me" : ""}"><span class="pos">${i + 1}</span><span class="nm">${esc(e.name)}</span><span class="rk r-${esc(e.rank || "C")}">${esc(e.rank || "")}</span><span class="sc">${fmt(e.score)}</span></li>`).join("")}</ol>${place > 10 ? `<p class="jg-place">You are number ${place}. Keep climbing.</p>` : ""}`;
+    } catch { box.innerHTML = "<p>The leaderboard is offline right now. Your score was saved.</p>"; }
+  }
+  async function downloadCard() {
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 630; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+    x.fillStyle = "#0e1a2b"; x.fillRect(0, 0, 1200, 630);
+    for (let i = 0; i < 140; i++) { x.fillStyle = i % 3 ? "#ffffff33" : "#f2d27a66"; x.fillRect((i * 397) % 1200, (i * 211) % 630, 4, 4); }
+    x.fillStyle = "#f2d27a"; x.fillRect(24, 24, 1152, 8); x.fillRect(24, 598, 1152, 8); x.fillRect(24, 24, 8, 582); x.fillRect(1168, 24, 8, 582);
+    const img = new Image(); img.src = "/assets/gal-pixel.png"; await img.decode().catch(() => {});
+    x.fillStyle = "#f2d27a"; x.fillRect(84, 150, 296, 296); x.drawImage(img, 92, 158, 280, 280);
+    const cp = compass(), rk = S.end.rank;
+    x.textBaseline = "top"; x.fillStyle = "#f2d27a"; x.font = "24px 'Press Start 2P'"; x.fillText("THE JOURNEY: LEVEL COMPLETE", 440, 120);
+    x.fillStyle = "#ffffff"; x.font = "44px 'Press Start 2P'"; x.fillText((S.playerName || "A player").slice(0, 16), 440, 190);
+    x.font = "22px 'Press Start 2P'"; x.fillStyle = "#dfe6f0"; x.fillText("defeated the Bureaucraken", 440, 266);
+    x.fillStyle = "#fff3b0"; x.font = "30px 'Press Start 2P'"; x.fillText(`${fmt(S.final)} pts`, 440, 330);
+    x.fillStyle = "#ff4fb8"; x.fillText(`Rank ${rk.r}: ${rk.t}`, 440, 380);
+    if (cp) { x.fillStyle = "#7fd6e6"; x.font = "20px 'Press Start 2P'"; x.fillText(`Compass: ${cp.name}`, 440, 436); }
+    x.fillStyle = "#98a4b5"; x.font = "16px 'Press Start 2P'"; x.fillText("Play Gal Yairi's journey: " + location.host, 84, 530);
+    const a = document.createElement("a"); a.download = "victory-card.png"; a.href = c.toDataURL("image/png"); a.click(); sfx.ui();
+  }
+
   function drawKraken(b, t) {
     const x = Math.round(b.x), y = Math.round(b.y), white = b.flash > 0, wob = b.dead ? Math.round((Math.random() - .5) * 4) : 0;
     const body = white ? "#ffffff" : "#7b2d8e", shade = white ? "#ffffff" : "#5a1f6b", spot = white ? "#ffffff" : "#b45cc8", tent = white ? "#ffffff" : "#6a2580";
@@ -659,6 +818,7 @@
   function tick(now) {
     if (!open) return;
     const dt = Math.min(.033, (now - last) / 1000); last = now; S.t += dt; const t = S.t;
+    if (["platform", "cutscene", "boss", "bossIntro"].includes(S.mode)) S.playTime += dt;
     if (S.mode === "platform") updatePlatform(dt);
     else if (S.mode === "cutscene") updateCutscene(dt);
     else if (S.mode === "boss" || S.mode === "bossIntro") updateBoss(dt);
@@ -670,9 +830,14 @@
     particles = particles.filter(p => p.life > 0);
     ctx.save();
     if (shake > 0) { shake -= dt; if (!reduce) ctx.translate(Math.round((Math.random() - .5) * 4), Math.round((Math.random() - .5) * 4)); }
-    if (S.mode === "platform") drawLevel(t); else if (S.mode === "cutscene") drawCutscene(t); else drawBoss(t);
-    const camX = S.mode === "platform" || S.mode === "cutscene" ? S.cam : 0;
+    if (S.mode === "platform" || S.mode === "question") drawLevel(t); else if (S.mode === "cutscene") drawCutscene(t); else drawBoss(t);
+    const camX = ["platform", "cutscene", "question"].includes(S.mode) ? S.cam : 0;
     for (const p of particles) { const sz = p.life > .3 ? 2 : 1; R(p.x - camX, p.y, sz, sz, p.c); }
+    ctx.font = "8px 'Press Start 2P'"; ctx.textBaseline = "top";
+    for (const f of floaters) { f.life -= dt; f.y -= 18 * dt; const fx = Math.round(f.x - (f.world ? camX : 0) - ctx.measureText(f.text).width / 2), fy = Math.round(f.y);
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 2)); ctx.fillStyle = "#000"; ctx.fillText(f.text, fx + 1, fy + 1); ctx.fillStyle = "#fff3b0"; ctx.fillText(f.text, fx, fy); ctx.globalAlpha = 1; }
+    floaters = floaters.filter(f => f.life > 0);
+    if (shownScore !== S.score) { shownScore += Math.ceil((S.score - shownScore) * Math.min(1, dt * 10)) || (S.score - shownScore); if (Math.abs(S.score - shownScore) < 2) shownScore = S.score; hud.score.textContent = fmt(shownScore); }
     ctx.restore();
     raf = requestAnimationFrame(tick);
   }
@@ -681,8 +846,10 @@
   document.addEventListener("keydown", e => {
     if (!open) return;
     if (e.key === "Escape") { close(); return; }
+    if (e.target.matches && e.target.matches("input,textarea")) return;
+    if (S.mode === "question") { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) { e.preventDefault(); answer(S.qIndex, k); } return; }
     const onButton = e.target.closest && e.target.closest("button,a");
-    if (S.mode === "dead" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat && performance.now() - S.deadAt > 800) reset(); return; }
+    if (S.mode === "dead" && e.key === " " && !onButtonEl(e)) { e.preventDefault(); if (!e.repeat && performance.now() - S.deadAt > 800) reset(); return; }
     if (onButton && (e.key === " " || e.key === "Enter") && (S.mode === "victory" || e.target.id !== "jgClose")) return;
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
     if (!keys[e.key] && [" ", "ArrowUp", "w", "W"].includes(e.key)) pressed.jump = true;
@@ -692,6 +859,7 @@
   });
   document.addEventListener("keyup", e => { keys[e.key] = false; if (e.key.length === 1) { keys[e.key.toLowerCase()] = false; keys[e.key.toUpperCase()] = false; } });
   addEventListener("blur", () => { keys = {}; });
+  function onButtonEl(e) { return !!(e.target.closest && e.target.closest("button,a,input,textarea")); }
   const hold = (el, k) => { const on = e => { e.preventDefault(); audio(); touch[k] = 1; if (k === "j") pressed.jump = true; }, off = () => (touch[k] = 0);
     el.addEventListener("pointerdown", on); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, off)); };
   hold($("#jgL"), "l"); hold($("#jgR"), "r"); hold($("#jgJ"), "j");
@@ -720,8 +888,9 @@
     if (!built) { buildBackgrounds(); built = true; }
     reset(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     $("#jgClose").focus();
+    fetch("/api/leaderboard", { cache: "no-store" }).then(r => r.json()).then(d => { const e = d.entries && d.entries[0]; if (e && open) setTimeout(() => toast(`Top score: ${esc(e.name)}, ${fmt(e.score)}. Beat it.`, "#ff4fb8", true), 3200); }).catch(() => {});
   }
-  function close() { open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function close() { if (S && !S.sent && S.answers.some(Boolean)) { try { navigator.sendBeacon("/api/run", new Blob([JSON.stringify(payload({ outcome: "left" }))], { type: "application/json" })); } catch {} S.sent = true; } open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   $("#jgClose").addEventListener("click", close);
   $("#jgSkip").addEventListener("click", e => { if (S.mode === "platform") { S.p.x = WORLDS[3].relicX - 50; S.cam = clamp(S.p.x - W * .4, 0, LEVEL_END - W); } e.currentTarget.blur(); });
   const sfxBtn = $("#jgMute"), musBtn = $("#jgMusic");
