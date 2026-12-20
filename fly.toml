@@ -1,4 +1,4 @@
-app = "gal-yairi"
+app = "gal-yairi-site"
 primary_region = "fra"
 
 [build]

@@ -68,6 +68,7 @@ p{margin:0}
 .meeple:hover{opacity:1;filter:drop-shadow(0 0 6px rgba(230,207,152,.9))}
 .hero-copy{position:relative;width:100%;max-width:var(--max);margin:0 auto;padding:130px var(--pad) 110px}
 .hero-copy>*{max-width:min(560px,50vw)}
+.hero-copy>.hero-role{max-width:none}
 .hero-role{color:var(--gold);font-size:15px;letter-spacing:.03em;margin-bottom:26px;display:flex;align-items:center;gap:14px}
 .hero-role::before{content:"";flex:none;width:36px;height:1px;background:var(--gold)}
 .hero-name{font-size:clamp(68px,9.4vw,150px);line-height:.92;letter-spacing:-.035em;font-weight:350;margin-bottom:30px}
