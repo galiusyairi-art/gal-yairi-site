@@ -25,6 +25,7 @@ function memoryStore() {
     async top(n) { return [...entries.values()].sort((a, b) => b.score - a.score || a.at - b.at).slice(0, n); },
     async rankOf(id) { const all = await this.top(1e6); return all.findIndex(e => e.id === id) + 1; },
     async addRun(r) { runs.unshift(r); runs.length = Math.min(runs.length, 5000); },
+    async selfTest() { return true; },
   };
 }
 function redisStore(url) {
@@ -41,6 +42,7 @@ function redisStore(url) {
     },
     async rankOf(id) { const x = await r.zrevrank("lb", id); return x == null ? 0 : x + 1; },
     async addRun(run) { await r.multi().lpush("runs", JSON.stringify(run)).ltrim("runs", 0, 9999).exec(); },
+    async selfTest() { const v = String(Date.now()); await r.multi().zadd("lb:selftest", 1, v).set("health", v).exec(); const got = await r.get("health"); const z = await r.zscore("lb:selftest", v); await r.zremrangebyrank("lb:selftest", 0, -2); return got === v && z === "1"; },
   };
 }
 try { store = process.env.REDIS_URL ? redisStore(process.env.REDIS_URL) : memoryStore(); }
@@ -108,7 +110,10 @@ async function api(req, res, url) {
     const top = await store.top(10).catch(() => []);
     return json(res, 200, { entries: top.map(e => ({ id: e.id, name: e.name, score: e.score, rank: e.rank, compass: e.compass, won: e.won })) });
   }
-  if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, store: store.kind, mail: lastMail, machine: process.env.FLY_MACHINE_ID || "local" });
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    let write = null; if (url.searchParams.has("write")) write = await store.selfTest().catch(e => "error: " + e.message);
+    return json(res, 200, { ok: true, store: store.kind, write, mail: lastMail, machine: process.env.FLY_MACHINE_ID || "local" });
+  }
   if (req.method === "POST" && url.pathname === "/api/run") {
     if (limited(ip)) return json(res, 429, { error: "Too many submissions. Try again later." });
     let b; try { b = await readJSON(req); } catch { return json(res, 400, { error: "Bad request." }); }
