@@ -155,7 +155,7 @@
   }
 
   /* ---------- Sprites ---------- */
-  // Gal: swept-back dark hair, high forehead, short beard, burgundy paisley shirt, grey trousers, brown oxfords.
+  // Gal: swept-back dark hair, high forehead, clean-shaven, burgundy paisley shirt, grey trousers, brown oxfords.
   const GP = { K: "#140d10", H: "#2b1d17", h: "#4a3529", S: "#e9b496", s: "#c98f72", B: "#4a3428", b: "#7a5842", E: "#140d10", W: "#ffffff", m: "#6e2a2a",
     R: "#8c2a3f", r: "#5f1a2c", p: "#3d1428", L: "#3a2418", Y: "#c9a75a", N: "#7b8089", n: "#5b6068", O: "#6b3a1e", o: "#a0623a" };
   const head = [
@@ -167,9 +167,9 @@
     "...KsSHHSSHHSK..",
     "...KsSWESSWESK..",
     "...KKSSSSSsSSK..",
-    "....KbSSSSssbK..",
-    "....KBbmWWmbBK..",
-    ".....KBBbBBBK...",
+    "....KSSSSSssSK..",
+    "....KSSmWWmSsK..",
+    ".....KSSSSSsK...",
     "......KSSsK.....",
   ];
   const torso = [
@@ -238,6 +238,9 @@
   /* Pixel icons for the questions, the compass and the summary */
   const IP = { K: "#140d10", P: "#ff8fc8", p: "#c75a96", R: "#ff4a5e", r: "#b02a3c", S: "#e3a98a", s: "#bf7f66", Y: "#f2d27a", y: "#b8862a", W: "#ffffff", C: "#7fd6e6", c: "#2a8fb0", G: "#5fd0ff", g: "#1f6f9e", B: "#2b2650" };
   const ICON_ART = {
+    architect: [".....KKKK....", "...KKPPPPKK..", "..KPPpPPpPPK.", ".KPpPPPPpPPPK", ".KPPPpPPPPpPK", "KPpPPPPpPPPPK", "KPPPpPPPPpPPK", ".KPPPPpPPPPK.", ".KPpPPPPpPPK.", "..KKPPPPKKK..", "....KsK......", "....KsK......", "....KKK......"],
+    mentor: ["..KK.....KK..", ".KRRK...KRRK.", "KRWRRK.KRRRRK", "KRWRRRKRRRRRK", "KRRRRRRRRRRRK", "KRRRRRRRRRRrK", ".KRRRRRRRRrK.", "..KRRRRRRrK..", "...KRRRRrK...", "....KRRrK....", ".....KrK.....", "......K......", "............."],
+    pragmatist: ["..KKKK.......", ".KSSSSK......", ".KSSsSK......", ".KSSSSK......", "..KSSK...KK..", "..KSSK..KSSK.", "..KSSKKKSSSSK", "..KSSSSSSsSSK", "..KSSSSSSSSSK", "..KSSSSSSSSK.", "...KKSSSSKK..", ".....KKKK....", "............."],
     gem: [".....K.....", "....KGK....", "...KWGGK...", "..KWGGGgK..", ".KGGGGGggK.", "KGGGGGGgggK", ".KgGGGGggK.", "..KgGGggK..", "...KgggK...", "....KgK....", ".....K....."],
     relic: ["KKKKKKKKKK.", "KYYYYYYYYK.", "KYYyyyyYYKK", "KYYYYYYYYKY", ".KYYYYYYK.K", "..KYYYYK.K.", "...KYYKKK..", "....KYK....", "...KKYKK...", "..KYYYYYK..", "..KKKKKKK.."],
     clock: ["...KKKKK...", "..KWWWWWK..", ".KWWWKWWWK.", "KWWWWKWWWWK", "KWWWWKWWWWK", "KWWWWKKKWWK", "KWWWWWWWWWK", "KWWWWWWWWWK", ".KWWWWWWWK.", "..KWWWWWK..", "...KKKKK..."],
@@ -267,7 +270,7 @@
   const ICON = Object.fromEntries(Object.entries(ICON_ART).map(([k, rows]) => [k, sprite(rows, k.startsWith("mask_") ? MP : IP).toDataURL()]));
   const ICON_IMG = {}; for (const [k, src] of Object.entries(ICON)) { const im = new Image(); im.src = src; ICON_IMG[k] = im; }
   const TYPE_MOOD = { architect: "determined", mentor: "happy", explorer: "surprised", pragmatist: "calm" };
-  const ico = (k, cls = "px") => k in TYPE_MOOD ? `<img class="${cls}" src="${ICON["mask_" + TYPE_MOOD[k]]}" alt="">` : `<img class="${cls}" src="${ICON[k]}" alt="">`;
+  const ico = (k, cls = "px") => k === "explorer" ? `<img class="${cls}" src="${ICON.mask_surprised}" alt="">` : `<img class="${cls}" src="${ICON[k]}" alt="">`;
 
   /* Wildlife sprites: [idle A, idle B, move] */
   const AP = { K: "#141018", k: "#2a2433", g: "#4a4458", Y: "#f2c94c", W: "#f4f4f4", w: "#cfd6e0", O: "#f08a2a", G: "#3f9a3a", L: "#7fd06a", P: "#ff4fb8", C: "#2ef2ff", B: "#8a8f9e", b: "#6a7080", R: "#c0403a" };
@@ -720,7 +723,7 @@
       const ax = Math.round(a.x - cam - img.width / 2), ay = Math.round(a.y - img.height);
       ctx.drawImage(img, ax, ay);
       if (a.state === "wary") { const qx = Math.round(a.x - cam) - 1, qy = ay - 9 + (Math.floor(a.t * 3) % 2);
-        ctx.fillStyle = "#000"; ctx.fillRect(qx - 2, qy - 1, 7, 9); ctx.fillStyle = "#fff";
+        ctx.fillStyle = "#fff";
         ctx.fillRect(qx, qy, 3, 1); ctx.fillRect(qx + 2, qy + 1, 1, 2); ctx.fillRect(qx + 1, qy + 3, 1, 2); ctx.fillRect(qx + 1, qy + 6, 1, 1); }
     }
   }
@@ -768,7 +771,7 @@
     S.mode = "question"; keys = {}; hud.card.classList.remove("show"); hud.banner.classList.remove("show"); sfx.card();
     const Q = QUESTIONS[i];
     centerPanel(`<div class="jg-panel jg-q" role="dialog" aria-label="A question from Gal"><small>${WORLDS[i].name} complete</small>
-      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}" >${ico("mask_" + o.m, "px q-ico")}<span>${o.t}</span></button>`).join("")}</div>
+      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}" >${ico(o.k === "explorer" ? "mask_" + o.m : o.k, "px q-ico")}<span>${o.t}</span></button>`).join("")}</div>
       <p class="hint">No right answer. +250 for thinking.</p></div>`);
     hud.center.querySelectorAll(".jg-opt").forEach(b => b.addEventListener("click", () => answer(i, +b.dataset.k)));
     hud.center.querySelector(".jg-opt").focus();
@@ -987,7 +990,7 @@
       for (let i = 0; i < 360; i += 2) { const r = i * Math.PI / 180; px(cx + Math.cos(r) * 30, cy + Math.sin(r) * 30, "#000"); px(cx + Math.cos(r) * 29, cy + Math.sin(r) * 29, "#f2d27a"); px(cx + Math.cos(r) * 28, cy + Math.sin(r) * 28, "#b8862a"); }
       x.fillStyle = "#0e1a2b"; x.beginPath(); x.arc(cx, cy, 27.5, 0, Math.PI * 2); x.fill();
       for (let i = 0; i < 16; i++) { const r = i * Math.PI / 8; px(cx + Math.cos(r) * 26, cy + Math.sin(r) * 26, i % 4 ? "#3a4a66" : "#f2d27a"); }
-      DIRS.forEach((d, i) => { const im = ICON_IMG["mask_" + TYPE_MOOD[d]], r = i * Math.PI / 2 - Math.PI / 2, mx = cx + Math.cos(r) * 18, my = cy + Math.sin(r) * 18;
+      DIRS.forEach((d, i) => { const im = ICON_IMG[d === "explorer" ? "mask_surprised" : d], r = i * Math.PI / 2 - Math.PI / 2, mx = cx + Math.cos(r) * 18, my = cy + Math.sin(r) * 18;
         const lit = done && d === key; x.globalAlpha = done && !lit ? .35 : 1;
         if (lit) { x.fillStyle = "#f2d27a55"; x.fillRect(Math.round(mx - 10), Math.round(my - 10), 20, 20); }
         if (im.complete) x.drawImage(im, Math.round(mx - im.width / 2), Math.round(my - im.height / 2)); x.globalAlpha = 1; });
@@ -1034,7 +1037,7 @@
     x.fillStyle = "#0e1a2b"; x.fillRect(0, 0, 1200, 630);
     for (let i = 0; i < 140; i++) { x.fillStyle = i % 3 ? "#ffffff33" : "#f2d27a66"; x.fillRect((i * 397) % 1200, (i * 211) % 630, 4, 4); }
     x.fillStyle = "#f2d27a"; x.fillRect(24, 24, 1152, 8); x.fillRect(24, 598, 1152, 8); x.fillRect(24, 24, 8, 582); x.fillRect(1168, 24, 8, 582);
-    const img = new Image(); img.src = "/assets/gal-pixel.png?v=12"; await img.decode().catch(() => {});
+    const img = new Image(); img.src = "/assets/gal-pixel.png?v=13"; await img.decode().catch(() => {});
     x.fillStyle = "#f2d27a"; x.fillRect(84, 150, 296, 296); x.drawImage(img, 92, 158, 280, 280);
     const cp = compass(), rk = S.end.rank;
     x.textBaseline = "top"; x.fillStyle = "#f2d27a"; x.font = "24px 'Press Start 2P'"; x.fillText("THE JOURNEY: LEVEL COMPLETE", 440, 120);
