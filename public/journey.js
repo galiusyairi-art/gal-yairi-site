@@ -762,7 +762,7 @@
       for (let i = 0; i < 50; i++) { const x = ((i * 71 + t * 12 - cam * .8) % W + W) % W, y = (i * 43 + t * (18 + i % 5 * 4)) % H; R(x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, "#ffffffcc"); }
     } else if (key === "cyber") {
       for (const s of BG.signs) { if (Math.sin(t * 6 + s.ph) < -.7) continue; const x = ((s.x - cam * .45) % BGW + BGW) % BGW; for (const xx of [x, x - BGW]) { R(xx, s.y, s.w, 3, s.c); R(xx, s.y + 3, s.w, 1, s.c + "55"); } }
-      for (let i = 0; i < 5; i++) { const x = ((t * (40 + i * 18) + i * 150) % (W + 60)) - 30, y = 40 + i * 14; R(x, y, 10, 3, "#2a2a48"); R(x + 2, y - 2, 5, 2, "#2ef2ff"); R(x - 3, y + 1, 3, 1, "#ff4fb8"); }
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * .6; for (let i = 0; i < 2; i++) { const x = ((t * (22 + i * 9) + i * 230) % (W + 60)) - 30, y = 30 + i * 16; R(x, y, 10, 3, "#2a2a48"); R(x + 2, y - 2, 5, 2, "#2ef2ff"); R(x - 3, y + 1, 3, 1, "#ff4fb8"); } ctx.globalAlpha = ga;
       for (let i = 0; i < 70; i++) { const x = ((i * 53 - t * 30 - cam * .9) % W + W) % W, y = ((i * 37 + t * 220) % (H + 20)) - 10; R(x, y, 1, 4, "#7fd6e655"); }
     } else if (key === "vienna") {
       for (let i = 0; i < 26; i++) { const x = ((i * 89 + Math.sin(t + i) * 10 - cam * .7 + t * 8) % W + W) % W, y = (i * 47 + t * (10 + i % 4 * 3)) % H; R(x, y, 2, 1, i % 2 ? "#f2c94c" : "#d4a640"); }
