@@ -2,7 +2,7 @@
 window.DATA = {
   timeline: [
     { y: "2012", t: "B.A. in Education and Behavioral Science", o: "Ben-Gurion University of the Negev",
-      p: "Psychology, sociology, anthropology and education. Three published papers by graduation in 2015." },
+      p: "Psychology and education at the core, alongside sociology and anthropology. Graduated in 2015." },
     { y: "2014", t: "UX and data architecture for complex systems", o: "Defence and enterprise software",
       p: "Began in UX on high-stakes software, including a military command and control system." },
     { y: "2015", t: "Senior UX/UI designer", o: "Gaming, finance, defence, medical, mobile",

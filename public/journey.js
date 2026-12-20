@@ -291,28 +291,28 @@
     { key: "jungle", name: "The Jungle", years: "2012–2015", len: 1450, gem: ["#2fd06b", "#a8ffc4", "#14803d"],
       relic: { name: "Idol of Curiosity", text: "Why do people want to learn? The question behind everything since." },
       milestones: [
-        { x: 260, y: "2012", t: "Ben-Gurion University", p: "B.A. in Education and Behavioral Science. Three published papers by 2015." },
+        { x: 260, y: "2012", t: "Ben-Gurion University", p: "B.A. in Education and Behavioral Science, with psychology and the science of learning at its core." },
         { x: 600, y: "2014", t: "Complex systems", p: "UX and data architecture for high-stakes software, including military command and control." },
         { x: 1020, y: "2015", t: "Senior UX/UI designer", p: "Gaming, finance, defence, medical and mobile products." } ],
-      skills: ["Psychology", "Sociology", "Anthropology", "Education science", "Academic research", "UX design", "Data architecture", "Complex systems"] },
+      skills: ["Psychology", "Motivation psychology", "Learning science", "Education science", "Behavioral research", "UX design", "Data architecture", "Complex systems"] },
     { key: "glacier", name: "The Glacier", years: "2016–2018", len: 1450, gem: ["#5fd0ff", "#e6f9ff", "#1f6f9e"],
       relic: { name: "The Frozen Die", text: "Game design, preserved: the craft of making people want the next round." },
       milestones: [
         { x: 150, y: "2016", t: "Founder, WeMake", p: "First venture: gamification in education, built from concept to launch." },
         { x: 600, y: "2017", t: "Game designer", p: "Educational games, storytelling and board games. Training teachers to play with purpose." },
         { x: 1020, y: "2018", t: "Head of the UX/UI program", p: "Founded the program at IAC College and became its lead lecturer." } ],
-      skills: ["Gamification", "Founder mode", "Game design", "Storytelling", "Board games", "Mentoring", "Teaching", "Curriculum design"] },
+      skills: ["Gamification", "Motivation by design", "Game design", "Digital learning", "Storytelling", "Motivation in education", "Teaching", "Curriculum design"] },
     { key: "cyber", name: "Cyber City", years: "2019–2024", len: 1450, gem: ["#ff4fb8", "#ffd1f0", "#8c1a63"],
       relic: { name: "The Neural Core", text: "Products, capital and institutions, wired together." },
       milestones: [
         { x: 150, y: "2019", t: "Founder, Edventure", p: "Second venture, backed by two investors and the Israeli Ministry of Education." },
         { x: 600, y: "2023", t: "Vice President, VIScool", p: "Education startup, Israel." },
         { x: 1020, y: "2024", t: "Deputy Director, IAC College", p: "Co-leading an academic institution: programs, people, operations." } ],
-      skills: ["Fundraising", "Partnerships", "EdTech products", "AI products", "Capital markets", "Trading", "Institutional management", "Operations"] },
+      skills: ["EdTech products", "Digital education", "Motivation through digital", "AI products", "Fundraising", "Capital markets", "Institutional management", "Operations"] },
     { key: "vienna", name: "Vienna", years: "2026", len: 1000, gem: ["#f2c94c", "#fff3b0", "#9c7420"],
       relic: { name: "The Golden Laurel", text: "Vienna. The next level starts here." },
       milestones: [ { x: 150, y: "2026", t: "CEO & Managing Director", p: "WIScool GmbH, an education-technology R&D company in Vienna." } ],
-      skills: ["Executive leadership", "Strategy", "R&D management", "Team building", "European markets"] },
+      skills: ["Executive leadership", "Strategy", "R&D management", "Motivating teams", "European markets"] },
   ];
   /* Questions between worlds: no right answer, four distinct directions of thought.
      Each option maps to one compass direction. */
