@@ -285,6 +285,15 @@
   const ANIMS = Object.fromEntries(Object.entries(ANIM).map(([k, fr]) => [k, fr.map(f => sprite(f, AP))]));
   const ANIMSL = Object.fromEntries(Object.entries(ANIMS).map(([k, fr]) => [k, fr.map(flipped)]));
   const FLEE = { crow: "fly", pigeon: "fly", frog: "hop", hare: "hop", penguin: "slide", cat: "leap" };
+  // What an animal does when its escape route runs into a hazard. Three options per pair; each run picks one.
+  const REACT = {
+    crow: { river: ["skim", "rideCroc", "snapEscape"], thorns: ["flyup", "perch", "leap"] },
+    frog: { river: ["swim", "rideCroc", "snapEscape"], thorns: ["leap", "balk", "prick"] },
+    penguin: { icicle: ["bonk", "dodge", "skate"] },
+    hare: { icicle: ["dodge", "bonk", "skate"] },
+    cat: { laser: ["pounce", "zap", "waitOff"] },
+    pigeon: { laser: ["flyup", "zap", "waitOff"], vent: ["rideSteam", "flyup", "balk"] },
+  };
 
   /* ---------- Worlds ---------- */
   const WORLDS = [
@@ -318,25 +327,25 @@
      Each option maps to one compass direction. */
   const QUESTIONS = [
     { q: "A student aces every test but has stopped asking questions. What worries you most?",
-      o: [ { t: "The system rewards answers, not questions. We built this.", k: "architect", m: "angry" },
-           { t: "No adult has noticed. Somewhere, a relationship went quiet.", k: "mentor", m: "sad" },
-           { t: "Not much yet. Curiosity follows competence; it will come back.", k: "pragmatist", m: "calm" },
-           { t: "They have learned that being wrong is costly. That is the real lesson.", k: "explorer", m: "worried" } ] },
+      o: [ { t: "The system rewards answers, not questions.", k: "architect", m: "angry" },
+           { t: "No adult has noticed.", k: "mentor", m: "sad" },
+           { t: "Nothing yet. Curiosity will return.", k: "pragmatist", m: "calm" },
+           { t: "They learned being wrong is costly.", k: "explorer", m: "worried" } ] },
     { q: "You can change one thing about how school feels to students. What do you change?",
-      o: [ { t: "Choice: they decide what to learn and how.", k: "explorer", m: "surprised" },
-           { t: "Progress: every student sees exactly how far they have come.", k: "pragmatist", m: "calm" },
-           { t: "Belonging: no student goes a day feeling invisible.", k: "mentor", m: "happy" },
-           { t: "Stakes: their work solves real problems for real people.", k: "architect", m: "determined" } ] },
+      o: [ { t: "They choose what to learn.", k: "explorer", m: "surprised" },
+           { t: "They see their own progress.", k: "pragmatist", m: "calm" },
+           { t: "No one feels invisible.", k: "mentor", m: "happy" },
+           { t: "Their work solves real problems.", k: "architect", m: "determined" } ] },
     { q: "AI can now tutor every student, one to one. What becomes the teacher's main job?",
-      o: [ { t: "Coach: motivation, habits and the human bond.", k: "mentor", m: "happy" },
-           { t: "Designer: building the challenges and experiences AI cannot.", k: "architect", m: "determined" },
-           { t: "Provocateur: asking the questions that make students think for themselves.", k: "explorer", m: "sly" },
-           { t: "Still teaching. AI is a tool, not a revolution.", k: "pragmatist", m: "calm" } ] },
+      o: [ { t: "Motivating, the human bond.", k: "mentor", m: "happy" },
+           { t: "Designing what AI cannot.", k: "architect", m: "determined" },
+           { t: "Asking questions that provoke.", k: "explorer", m: "sly" },
+           { t: "Still teaching. AI is a tool.", k: "pragmatist", m: "calm" } ] },
     { q: "Unlimited budget, one decision for a whole school system. What do you fund?",
-      o: [ { t: "Teachers: better pay, smaller classes, real time to prepare.", k: "mentor", m: "sad" },
-           { t: "Freedom: remove most mandatory curriculum and testing.", k: "explorer", m: "happy" },
-           { t: "Data: a system that shows every child's needs in real time.", k: "architect", m: "determined" },
-           { t: "Early years: everything that happens before age six.", k: "pragmatist", m: "worried" } ] },
+      o: [ { t: "Better-paid teachers, smaller classes.", k: "mentor", m: "sad" },
+           { t: "Drop most tests and fixed curriculum.", k: "explorer", m: "happy" },
+           { t: "Real-time data on every child.", k: "architect", m: "determined" },
+           { t: "Everything before age six.", k: "pragmatist", m: "worried" } ] },
   ];
   const COMPASS = {
     architect: { name: "The Architect", line: "You see education as a system worth redesigning." },
@@ -366,9 +375,9 @@
     const gems = [], plats = [], switches = [], animals = [], hazards = [];
     const rr = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rr(a, b + 1));
     const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = ri(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-    const HZ = [["river", "thorns"], ["crevasse", "icicle"], ["laser", "laser"], ["vent", "vent"]];
+    const HZ = [["river", "thorns"], ["icicle"], ["laser", "laser"], ["vent", "vent"]];
     WORLDS.forEach((w, wi) => {
-      const n = w.skills.length, a = w.x0 + 150, b = w.relicX - 330, slot = (b - a) / n;
+      const n = w.skills.length, a = w.x0 + (wi === 0 ? 320 : 150), b = w.relicX - 330, slot = (b - a) / n;
       // same ingredients every run, new recipe each time: every kind appears, order and details are random
       const kinds = shuffle([0, 1, 2, 3, 4, ...Array.from({ length: Math.max(0, n - 5) }, () => [0, 1, 2, 4][ri(0, 3)])]).slice(0, n);
       if (!kinds.includes(1)) kinds[ri(0, n - 1)] = 1;
@@ -387,7 +396,7 @@
       const gaps = [];
       for (let i = 0; i < n - 1; i++) { const g1 = gems[gems.length - n + i], g2 = gems[gems.length - n + i + 1], mid = (g1.sx + g2.sx) / 2;
         if (g1.kind === 3 || g2.kind === 3) continue; if (wi === 0 && Math.abs(mid - (w.x0 + 260)) < 60) continue; if (g2.sx - g1.sx < 56) continue; gaps.push(mid); }
-      shuffle(gaps).slice(0, 2).forEach((mid, k) => {
+      shuffle(gaps).slice(0, HZ[wi].length).forEach((mid, k) => {
         const type = HZ[wi][k], wdt = { river: 40, thorns: 22, crevasse: 34, icicle: 10, laser: 38, vent: 14 }[type];
         hazards.push({ type, world: wi, x: Math.round(mid - wdt / 2), w: wdt, t: rr(0, 3), st: 0, y: 0, vy: 0 });
       });
@@ -419,6 +428,7 @@
     A("penguin", WORLDS[1].x0 + 520, GROUND, 1); A("hare", WORLDS[1].x0 + 1000, GROUND, 1);
     A("cat", WORLDS[2].x0 + 420, GROUND, 2); A("pigeon", WORLDS[2].x0 + 940, GROUND, 2);
     A("pigeon", WORLDS[3].x0 + 300, GROUND, 3); A("pigeon", WORLDS[3].x0 + 318, GROUND, 3, { face: 1 }); A("pigeon", WORLDS[3].x0 + 600, GROUND, 3);
+    for (const a of animals) { a.react = {}; for (const [hz, opts] of Object.entries(REACT[a.type] || {})) a.react[hz] = opts[Math.floor(Math.random() * opts.length)]; }
     return { gems, plats, switches, animals, hazards };
   }
   function platActive(p, t) {
@@ -439,10 +449,30 @@
   }
 
   /* ---------- Hazards ---------- */
+  const crocX = h => h.x + 4 + (Math.sin(S.t * .9 + h.t) * .5 + .5) * (h.w - 26), crocSnap = h => h.snap > 0 || ((S.t + h.t) % 3) < .5;
   const LASER_ON = h => ((S.t + h.t) % 2.6) < 1.3, VENT_H = h => { const k = (S.t + h.t) % 2.8; return k < 1.1 ? Math.sin(k / 1.1 * Math.PI) * 58 : 0; };
+  const inPit = x => level.hazards.some(h => (h.type === "river" || h.type === "crevasse") && x > h.x + 2 && x < h.x + h.w - 2);
   function updateHazards(dt, land) {
     const p = S.p; if (p.inv > 0) p.inv -= dt;
+    if (p.y > GROUND + 6) { const h = level.hazards.find(h => p.x > h.x - 4 && p.x < h.x + h.w + 4) || {}; return hazardHit(h); } // sank / fell in
     const onFloor = p.ground && !land;
+    // Icefall on the glacier: a red mark that blinks faster and faster, then the icicle lands
+    const ice = S.ice;
+    if (worldAt(p.x) === 1 && p.x < WORLDS[1].relicX - 220) {
+      if ((ice.next -= dt) <= 0) {
+        ice.next = 1.3 + Math.random() * 1.2;
+        const ahead = Math.random() < .35 ? 0 : (22 + Math.random() * 70) * (Math.abs(p.vx) > 10 ? Math.sign(p.vx) : p.face);
+        const x = clamp(p.x + ahead, WORLDS[1].x0 + 20, WORLDS[1].relicX - 200);
+        ice.drops.push({ x, warn: 1.25, left: 1.25, ph: 0, y: -14, vy: 0 }); sfx.tick();
+      }
+    }
+    for (const d of ice.drops) {
+      if (d.left > 0) { d.left -= dt; d.ph += dt / (.05 + .22 * Math.max(0, d.left) / d.warn); if (d.left <= 0) { d.vy = 260; sfx.crack(); } continue; }
+      d.vy += 900 * dt; d.y += d.vy * dt;
+      if (Math.abs(p.x - d.x) < 7 && d.y + 14 > p.y - 26 && d.y < p.y) { d.done = true; hazardHit({ type: "icefall" }); }
+      if (d.y > GROUND - 14) { d.done = true; shake = Math.max(shake, .08); for (let i = 0; i < 12; i++) particles.push({ x: d.x, y: GROUND - 2, vx: (Math.random() - .5) * 110, vy: -Math.random() * 100, life: .5, c: i % 2 ? "#dff4ff" : "#9fd0ea", g: 320 }); }
+    }
+    ice.drops = ice.drops.filter(d => !d.done);
     let danger = false;
     for (const h of level.hazards) {
       const inX = p.x > h.x + 3 && p.x < h.x + h.w - 3, near = p.x > h.x - 24 && p.x < h.x + h.w + 24;
@@ -455,32 +485,61 @@
         if (h.st === 2 && Math.abs(p.x - (h.x + 5)) < 8 && h.y + 14 > p.y - 26 && h.y < p.y) hazardHit(h);
         continue;
       }
+      if (h.snap > 0) h.snap -= dt;
       if (h.type === "vent") { const v = VENT_H(h); if (v > 8 && Math.abs(p.x - (h.x + 7)) < 9 && p.y > GROUND - v) hazardHit(h); continue; }
       if (h.type === "laser" && !LASER_ON(h)) continue;
       if (onFloor && inX) hazardHit(h);
     }
     if (land && land.spike && p.ground) { const half = land.w * .45, bad = land.spike === "l" ? p.x < land.x + half : p.x > land.x + land.w - half; if (bad) hazardHit(land); }
-    if (onFloor && !danger) S.safeX = p.x;
+    if (onFloor && !danger && !inPit(p.x)) S.safeX = p.x;
   }
   function hazardHit(h) {
-    const p = S.p; if (p.inv > 0) return;
+    const p = S.p, again = p.inv > 0;
     const wet = h.type === "river" || h.type === "crevasse";
+    if (again) { p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true; return; }
     for (let i = 0; i < 14; i++) particles.push({ x: p.x, y: p.y - 4, vx: (Math.random() - .5) * 120, vy: -Math.random() * 140, life: .6, c: wet ? "#8fd3ff" : h.type === "laser" ? "#ff4fb8" : "#ffffff", g: 300 });
     sfx.hurt(); shake = .25; p.inv = 1.4;
     const lost = Math.min(S.score, 100); if (lost) addScore(-lost, p.x, p.y - 30, true);
-    p.x = S.safeX ?? 110; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true;
+    p.x = S.safeX ?? 28; p.y = GROUND; p.vx = 0; p.vy = 0; p.on = null; p.ground = true;
+  }
+  function drawIcefall(cam) {
+    for (const d of S.ice.drops) { const x = Math.round(d.x - cam);
+      if (d.left > 0) { if (Math.floor(d.ph) % 2 === 0) { const c = "#ff3b4e"; R(x - 6, GROUND - 3, 13, 1, c); R(x - 9, GROUND - 2, 3, 1, c); R(x + 7, GROUND - 2, 3, 1, c); R(x - 11, GROUND - 1, 2, 3, c); R(x + 10, GROUND - 1, 2, 3, c);
+          R(x - 9, GROUND + 2, 3, 1, c); R(x + 7, GROUND + 2, 3, 1, c); R(x - 6, GROUND + 3, 13, 1, c); R(x - 9, GROUND - 1, 19, 3, "#ff3b4e33"); R(x, GROUND, 1, 1, c); } }
+      else { const y = Math.round(d.y); R(x - 5, y, 10, 4, "#dff4ff"); R(x - 3, y + 4, 6, 5, "#bfe3f2"); R(x - 2, y + 9, 4, 3, "#9fd0ea"); R(x - 1, y + 12, 2, 2, "#ffffff"); R(x - 4, y - 6, 1, 5, "#ffffff55"); R(x + 3, y - 8, 1, 6, "#ffffff55"); } }
+  }
+  const TUT = [{ x: 66, keys: ["L", "R"], word: "MOVE", at: -1 }, { x: 136, keys: ["U"], word: "JUMP", at: 72 }, { x: 206, keys: ["U", "U"], word: "TWICE", at: 142 }];
+  function keycap(x, y, k) {
+    R(x, y, 11, 10, "#2a1c10"); R(x + 1, y, 9, 8, "#f3e6d8"); R(x + 1, y + 8, 9, 1, "#b9a98f");
+    const c = "#3a2814";
+    if (k === "L") { R(x + 3, y + 4, 1, 1, c); R(x + 4, y + 3, 1, 3, c); R(x + 5, y + 2, 1, 5, c); R(x + 6, y + 4, 2, 1, c); }
+    if (k === "R") { R(x + 7, y + 4, 1, 1, c); R(x + 6, y + 3, 1, 3, c); R(x + 5, y + 2, 1, 5, c); R(x + 3, y + 4, 2, 1, c); }
+    if (k === "U") { R(x + 5, y + 2, 1, 1, c); R(x + 4, y + 3, 3, 1, c); R(x + 3, y + 4, 5, 1, c); R(x + 5, y + 5, 1, 2, c); }
+  }
+  function drawTutorial(cam, t) {
+    TUT.forEach((g, i) => {
+      if (!S.tut[i]) return; const k = Math.min(1, S.tut[i]), sx = Math.round(g.x - cam), rise = Math.round(Math.pow(1 - k, 3) * 40), y = GROUND + rise;
+      if (sx < -40 || sx > W + 40) return;
+      R(sx - 1, y - 18, 3, 18, "#4a3420"); R(sx - 22, y - 42, 45, 25, "#7a5632"); R(sx - 22, y - 42, 45, 1, "#a07848"); R(sx - 22, y - 18, 45, 1, "#3a2814"); R(sx - 22, y - 42, 1, 25, "#5a3d22"); R(sx + 22, y - 42, 1, 25, "#5a3d22");
+      const kw = g.keys.length * 13 - 2, kx = sx - Math.round(kw / 2);
+      g.keys.forEach((kk, j) => keycap(kx + j * 13, y - 39 + (i === 2 && j === 1 && Math.floor(t * 3) % 2 ? -1 : 0), kk));
+      ctx.fillStyle = "#f3e6d8"; ctx.font = "8px 'Press Start 2P'"; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillText(g.word, sx + 1, y - 27); ctx.textAlign = "left";
+    });
   }
   function drawHazards(cam, t) {
+    drawIcefall(cam);
     for (const h of level.hazards) {
       const x = Math.round(h.x - cam); if (x < -60 || x > W + 60) continue;
       if (h.type === "river") {
         R(x, GROUND, h.w, H - GROUND, "#1d5f80"); R(x, GROUND, h.w, 2, "#3fa3c8");
         for (let i = 0; i < h.w; i += 6) R(x + ((i + Math.floor(t * 12)) % h.w), GROUND + 4 + (i % 3) * 4, 3, 1, "#8fd3ff");
         R(x - 2, GROUND - 1, 2, 4, "#5a3d22"); R(x + h.w, GROUND - 1, 2, 4, "#5a3d22");
-        const cx = x + 6 + Math.round((Math.sin(t * .9 + h.t) * .5 + .5) * (h.w - 20)), snap = ((t + h.t) % 3) < .5;
-        R(cx, GROUND + 1, 14, 3, "#2f6b33"); for (let i = 1; i < 14; i += 3) R(cx + i, GROUND, 1, 1, "#4a8f45");
-        R(cx + 2, GROUND - 1, 2, 2, "#2f6b33"); R(cx + 3, GROUND - 1, 1, 1, "#ffd84a");
-        if (snap) { R(cx + 10, GROUND - 5, 6, 2, "#2f6b33"); R(cx + 10, GROUND - 3, 6, 1, "#ffffff"); R(cx + 10, GROUND - 1, 6, 1, "#ffffff"); }
+        const cx = Math.round(crocX(h) - cam), snap = crocSnap(h);
+        R(cx, GROUND + 1, 14, 3, "#2f6b33"); for (let i = 1; i < 12; i += 3) R(cx + i, GROUND, 2, 1, "#3f8a3f");
+        R(cx + 14, GROUND + 1, 6, 2, "#2f6b33"); R(cx + 19, GROUND + 1, 1, 1, "#1d4a22");
+        R(cx + 11, GROUND - 1, 3, 2, "#2f6b33"); R(cx + 12, GROUND - 1, 1, 1, "#ffd84a");
+        if (snap) { R(cx + 14, GROUND - 1, 2, 2, "#2f6b33"); R(cx + 16, GROUND - 2, 2, 2, "#2f6b33"); R(cx + 18, GROUND - 3, 2, 2, "#2f6b33");
+          R(cx + 15, GROUND, 1, 1, "#ffffff"); R(cx + 17, GROUND - 1, 1, 1, "#ffffff"); R(cx + 15, GROUND + 1, 1, 1, "#ffffff"); R(cx + 18, GROUND + 1, 1, 1, "#ffffff"); R(cx + 16, GROUND, 2, 1, "#a8343f"); }
       }
       if (h.type === "thorns") for (let i = 0; i < h.w; i += 4) { R(x + i, GROUND - 2, 4, 2, "#4a3a1c"); R(x + i + 1, GROUND - 5, 2, 3, "#6b5a2a"); R(x + i + 2, GROUND - 7, 1, 2, "#d8d0a0"); }
       if (h.type === "crevasse") { R(x, GROUND, h.w, H - GROUND, "#0b1830"); R(x, GROUND, 2, H - GROUND, "#bfe3f2"); R(x + h.w - 2, GROUND, 2, H - GROUND, "#8fbcd6");
@@ -698,7 +757,7 @@
   const touch = { l: 0, r: 0, j: 0, drag: false, tx: 0, ty: 0 };
   function reset() {
     level = buildLevel();
-    S = { mode: "platform", t: 0, cam: 0, p: { x: 110, y: GROUND, vx: 0, vy: 0, ground: true, face: 1, anim: 0, coyote: 0, buffer: 0, hidden: false },
+    S = { mode: "platform", t: 0, cam: 0, ice: { next: 2.5, drops: [] }, tut: [1, 0, 0], p: { x: 28, y: GROUND, vx: 0, vy: 0, ground: true, face: 1, anim: 0, coyote: 0, buffer: 0, hidden: false },
       relics: [false, false, false, false], gems: 0, score: 0, playTime: 0, answers: [], runId: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), sent: false, worldSeen: -1, signs: new Set(), cut: null, ship: null, boss: null, shots: [], enemyShots: [], drops: [], startTime: performance.now() };
     hud.gemsT.textContent = level.gems.length; hud.gems.textContent = "0"; particles = []; floaters = []; cardTimer = 0; shownScore = 0; hud.score.textContent = "0";
     hud.boss.hidden = true; centerPanel(""); hud.card.classList.remove("show"); hud.toasts.innerHTML = "";
@@ -726,7 +785,7 @@
     if (p.vy >= 0) {
       for (const pl of level.plats) { if (!platActive(pl, S.t)) continue;
         if (p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w && p.y <= pl.y + 3 + Math.max(0, -pl.dy) && ny >= pl.y) { ny = pl.y; p.vy = 0; p.ground = true; land = pl; } }
-      if (ny >= GROUND) { ny = GROUND; p.vy = 0; p.ground = true; land = null; }
+      if (ny >= GROUND && !inPit(p.x)) { ny = GROUND; p.vy = 0; p.ground = true; land = null; }
     }
     p.on = land; if (p.ground) p.dj = false;
     if (land && land.type === "crumble" && land.st === 0) { land.st = 1; land.tm = .45; sfx.crack(); }
@@ -737,6 +796,7 @@
     if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep) sfx.step();
     S.cam = lerp(S.cam, clamp(p.x - W * .4, 0, LEVEL_END - W), Math.min(1, dt * 6));
     updateHazards(dt, land);
+    TUT.forEach((g, i) => { if (S.tut[i] === 0 && g.at >= 0 && p.x > g.at) { S.tut[i] = .001; sfx.card(); for (let k = 0; k < 8; k++) particles.push({ x: g.x + (Math.random() - .5) * 40, y: GROUND - 1, vx: (Math.random() - .5) * 40, vy: -Math.random() * 30, life: .4, c: "#ffffff88", g: 60 }); } if (S.tut[i] > 0 && S.tut[i] < 1) S.tut[i] = Math.min(1, S.tut[i] + dt * 3); });
     // switches
     for (const s of level.switches) if (p.ground && p.on && Math.abs(p.x - s.x) < 9 && Math.abs(p.y - s.y) < 2 && s.t < 8.5) { if (s.t <= 0) { sfx.switchOn(); toast("Something appeared", "#2fd06b", true); } s.t = 9; }
     updateAnimals(dt);
@@ -779,9 +839,13 @@
         }
         continue;
       }
+      if (a.state === "ev") { updateEvent(a, dt); continue; }
+      if ((a.state === "back" || a.state === "flee") && hazardAhead(a)) continue;
+      if (a.air > 0) a.air -= dt;
       if (a.state === "back") {
         a.vy += (k === "fly" ? 380 : 520) * dt; a.x += a.vx * dt; a.y += a.vy * dt;
-        if (a.y >= a.ground) { a.y = a.ground; a.vy = 0; if (k === "hop" && (a.tx - a.x) * a.dir > 4) { a.vy = -110; sfx.hop(); } }
+        if (a.y >= a.ground && pitAt(a.x)) { a.vy = Math.min(a.vy, -160); a.vx = a.dir * Math.max(Math.abs(a.vx), 70); }
+        else if (a.y >= a.ground) { a.y = a.ground; a.vy = 0; if (k === "hop" && (a.tx - a.x) * a.dir > 4) { a.vy = -110; sfx.hop(); } }
         if ((a.tx - a.x) * a.dir <= 0 && a.y >= a.ground) { a.state = "wary"; a.wt = .55; a.vx = 0; }
         if (near && a.n < 3 && Math.abs(p.x - a.x) < 14) a.vx = a.dir * Math.max(Math.abs(a.vx), Math.abs(p.vx) * 1.3);
         continue;
@@ -789,19 +853,109 @@
       if (k === "fly") { a.vy -= 60 * dt; a.vx += a.dir * 40 * dt; }
       else { a.vy += 520 * dt; }
       a.x += a.vx * dt; a.y += a.vy * dt;
-      if (k !== "fly" && a.y >= a.ground) { a.y = a.ground; if (k === "hop") { a.vy = -150; sfx.hop(); } else if (k === "leap") { a.vy = -200; } else a.vy = 0; }
+      if (k !== "fly" && a.y >= a.ground && pitAt(a.x)) { a.vy = -180; }
+      else if (k !== "fly" && a.y >= a.ground) { a.y = a.ground; if (k === "hop") { a.vy = -150; sfx.hop(); } else if (k === "leap") { a.vy = -200; } else a.vy = 0; }
       if (a.x < S.cam - 60 || a.x > S.cam + W + 60 || a.y < -40) a.gone = true;
     }
   }
+  const pitAt = x => level.hazards.some(h => (h.type === "river" || h.type === "crevasse") && x > h.x - 1 && x < h.x + h.w + 1);
+  function hazardAhead(a) {
+    if (a.y < GROUND - 14 || a.air > 0) return false;                 // airborne: nothing to react to
+    for (const h of level.hazards) {
+      if (h.world !== a.world || !a.react[h.type] || (a.seen && a.seen.has(h))) continue;
+      const hit = a.dir > 0 ? a.x >= h.x - 6 && a.x < h.x + h.w : a.x <= h.x + h.w + 6 && a.x > h.x;
+      if (!hit) continue;
+      (a.seen = a.seen || new Set()).add(h);
+      a.ev = { k: a.react[h.type], h, t: 0, prev: a.state, step: 0 }; a.state = "ev";
+      a.x = a.dir > 0 ? Math.min(a.x, h.x - 4) : Math.max(a.x, h.x + h.w + 4); a.y = a.ground = GROUND;
+      return true;
+    }
+    return false;
+  }
+  function endEvent(a, vx, vy, opts = {}) {
+    const h = a.ev.h, far = a.dir > 0 ? h.x + h.w + 10 : h.x - 10;
+    a.state = opts.flee || a.ev.prev === "flee" ? "flee" : "back"; a.ev = null; a.sub = a.hidden = false;
+    a.vx = vx; a.vy = vy || 0; a.ground = GROUND; if (a.state === "back") a.tx = far + a.dir * 18;
+    if (opts.air) a.air = opts.air;
+  }
+  function updateEvent(a, dt) {
+    const e = a.ev, h = e.h, d = a.dir, far = d > 0 ? h.x + h.w + 6 : h.x - 6, past = () => (a.x - far) * d >= 0;
+    e.t += dt; a.face = d;
+    const sp = Math.max(70, Math.abs(a.vx));
+    const leap = (vy = -215) => { sfx.hop(); endEvent(a, d * Math.max(sp, 75), vy); };
+    const splash = n => { for (let i = 0; i < n; i++) particles.push({ x: a.x, y: GROUND, vx: (Math.random() - .5) * 70, vy: -Math.random() * 90, life: .5, c: "#8fd3ff", g: 300 }); };
+    switch (e.k) {
+      case "leap": return leap();
+      case "flyup": sfx.flap(); return endEvent(a, d * 80, -190, { air: 1.4 });
+      case "balk":                                                         // freeze at the edge, glare back, then jump
+        a.vx = 0; a.face = -d; a.bang = .2; if (e.t > 1) leap(); return;
+      case "prick":                                                        // steps in, regrets it
+        if (e.step === 0) { e.step = 1; a.x += d * 6; a.bang = .7; sfx.pop(); for (let i = 0; i < 8; i++) particles.push({ x: a.x, y: GROUND - 4, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .4, c: "#d8d0a0", g: 200 }); }
+        if (e.t > .25) leap(-260); return;
+      case "perch":                                                        // sits on the thorns, unimpressed
+        if (e.step === 0) { e.step = 1; a.x = h.x + h.w / 2; a.y = GROUND - 7; sfx.flap(); }
+        a.y = GROUND - 7; if (e.t > 1.1) { a.y = GROUND - 7; sfx.flap(); endEvent(a, d * 80, -150, { air: 1 }); } return;
+      case "skim":                                                         // low over the water, a sip on the way
+        a.y = GROUND - 3; a.x += d * 55 * dt; if (Math.random() < .2) splash(1); if (past()) { sfx.flap(); endEvent(a, d * 70, -130, { air: 1 }); } return;
+      case "swim":                                                         // into the water and across, head above the surface
+        if (e.step === 0) { e.step = 1; splash(8); sfx.pop(); }
+        a.sub = true; a.y = GROUND + 4; a.x += d * 26 * dt; if (Math.random() < .05) splash(1);
+        if (past()) { a.sub = false; a.y = GROUND; splash(6); leap(-140); } return;
+      case "rideCroc":                                                     // hops onto the crocodile and rides it across
+        if (e.step === 0) { if (e.t < .3) { a.x += d * 30 * dt; a.y = GROUND - 8 * Math.sin(e.t / .3 * Math.PI); return; } e.step = 1; sfx.hop(); }
+        a.x = crocX(h) + 7; a.y = GROUND - 1;
+        if (e.t > 1.9) { a.x = d > 0 ? Math.max(a.x, h.x + h.w - 14) : Math.min(a.x, h.x + 14); leap(-230); } return;
+      case "snapEscape":                                                   // the crocodile lunges, it gets away by a feather
+        if (e.step === 0) { e.step = 1; h.snap = .6; a.bang = .6; sfx.roar && sfx.pop(); a.vy = -300; a.vx = d * 95; for (let i = 0; i < 10; i++) particles.push({ x: a.x, y: GROUND - 3, vx: (Math.random() - .5) * 80, vy: -Math.random() * 80, life: .6, c: a.type === "crow" ? "#222" : "#4aa84a", g: 120 }); }
+        return endEvent(a, d * 95, -300, { air: .8 });
+      case "slide":                                                        // belly-slides straight over the gap
+        a.y = GROUND; a.x += d * 170 * dt; if (Math.random() < .4) particles.push({ x: a.x - d * 4, y: GROUND - 1, vx: -d * 30, vy: -20, life: .3, c: "#ffffff", g: 0 });
+        if (past()) endEvent(a, d * 120, 0); return;
+      case "dive":                                                         // falls in, climbs out the other side
+        if (e.t < .3) { a.x += d * 40 * dt; a.y += 120 * dt; return; }
+        if (e.step === 0) { e.step = 1; a.hidden = true; sfx.pop(); for (let i = 0; i < 8; i++) particles.push({ x: h.x + h.w / 2, y: GROUND, vx: (Math.random() - .5) * 60, vy: -Math.random() * 70, life: .5, c: "#ffffff", g: 300 }); }
+        if (e.t > 1.4) { a.hidden = false; a.x = far; a.y = GROUND; a.bang = .5; leap(-160); } return;
+      case "bonk":                                                         // walks under the icicle. Ouch.
+        a.vx = 0; if (e.step === 0) { a.x = h.x + 5; if (h.st === 0) { h.st = 1; h.tm = .35; sfx.crack(); } e.step = 1; }
+        if (h.st === 2 && h.y + 14 > GROUND - 10 && !a.dizzy) { a.dizzy = 1.4; h.st = 3; h.tm = 3; sfx.pop(); }
+        if (a.dizzy > 0) { a.dizzy -= dt; if (a.dizzy <= 0) { a.dizzy = 0; endEvent(a, d * 80, 0); } }
+        else if (e.t > 3) endEvent(a, d * 80, 0); return;
+      case "dodge":                                                        // hears the crack, hops back, then jumps the shards
+        if (e.step === 0) { e.step = 1; if (h.st === 0) { h.st = 1; h.tm = .3; sfx.crack(); } a.bang = .5; }
+        if (e.t < .25) { a.x -= d * 50 * dt; a.y = GROUND - 6 * Math.sin(e.t / .25 * Math.PI); return; }
+        a.y = GROUND; if (h.st === 3 || e.t > 2.2) leap(-230); return;
+      case "skate":                                                        // dashes under; the icicle crashes behind it
+        if (e.step === 0) { e.step = 1; if (h.st === 0) { h.st = 1; h.tm = .12; sfx.crack(); } }
+        a.x += d * 175 * dt; if (past()) endEvent(a, d * 150, 0); return;
+      case "pounce":                                                       // the cat plays with the beam
+        a.vx = 0; if (e.t % .45 < dt) { a.vy = -95; sfx.meow && Math.random() < .3 && sfx.meow(); }
+        a.vy += 520 * dt; a.y = Math.min(GROUND, a.y + a.vy * dt); if (e.t > 1.6) leap(-240); return;
+      case "zap":                                                          // touches the beam: sparks, fur on end, then bolts
+        if (e.step === 0) { if (!LASER_ON(h)) return endEvent(a, d * 90, 0); e.step = 1; a.zap = .7; a.x = h.x + (d > 0 ? 4 : h.w - 4); sfx.hurt(); }
+        a.vx = 0; if (Math.random() < .6) particles.push({ x: a.x + (Math.random() - .5) * 8, y: GROUND - 4 - Math.random() * 8, vx: (Math.random() - .5) * 90, vy: -Math.random() * 90, life: .3, c: Math.random() < .5 ? "#ff4fb8" : "#ffffff", g: 0 });
+        a.zap -= dt; if (a.zap <= 0) { a.zap = 0; endEvent(a, d * 190, a.type === "pigeon" ? -160 : 0, { air: a.type === "pigeon" ? 1.2 : 0 }); } return;
+      case "waitOff":                                                      // waits politely for the beam to switch off
+        a.vx = 0; a.face = d; if (!LASER_ON(h) && (S.t + h.t) % 2.6 < 2.0) { a.x += d * 120 * dt; if (past()) endEvent(a, d * 100, 0); } else if (e.t > 4) leap(-240); return;
+      case "rideSteam":                                                    // stands on the manhole and takes the elevator up
+        if (e.step === 0) { a.x += (h.x + 7 - a.x) * Math.min(1, dt * 8); if (VENT_H(h) > 18 || e.t > 3.2) { e.step = 1; sfx.flap(); a.bang = .5; } return; }
+        return endEvent(a, d * 40, -340, { flee: true, air: 2 });
+    }
+  }
   function drawAnimals(cam, t) {
-    for (const a of level.animals) { if (a.gone || a.x < cam - 20 || a.x > cam + W + 20) continue;
+    for (const a of level.animals) { if (a.gone || a.hidden || a.x < cam - 20 || a.x > cam + W + 20) continue;
+      if (a.bang > 0) a.bang -= 1 / 60;
       const set = a.face > 0 ? ANIMSL : ANIMS, fr = set[a.type];
       let img = fr[0];
       if (a.state === "back") img = FLEE[a.type] === "slide" ? fr[2] : a.y < a.ground - 1 ? fr[2] : fr[0];
       else if (a.state === "flee") img = (FLEE[a.type] === "fly" ? (Math.floor(a.t * 12) % 2 ? fr[2] : fr[0]) : FLEE[a.type] === "slide" ? fr[2] : (a.y < a.ground - 1 ? fr[2] : fr[0]));
       else img = (a.type === "crow" || a.type === "pigeon") ? (Math.sin(a.t * 5 + a.x) > .6 ? fr[1] : fr[0]) : (Math.sin(a.t * 2 + a.x) > .7 ? fr[1] : fr[0]);
       const ax = Math.round(a.x - cam - img.width / 2), ay = Math.round(a.y - img.height);
-      ctx.drawImage(img, ax, ay);
+      if (a.sub) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, GROUND + 1); ctx.clip(); }
+      if (!(a.zap > 0 && Math.floor(t * 20) % 2)) ctx.drawImage(img, ax, ay);
+      if (a.sub) ctx.restore();
+      if (a.zap > 0) for (let i = 0; i < 4; i++) R(ax + Math.random() * img.width, ay + Math.random() * img.height, 1, 1, "#ffffff");
+      if (a.bang > 0) { const bx = Math.round(a.x - cam), by = ay - 9; R(bx, by, 1, 4, "#ffd84a"); R(bx, by + 5, 1, 1, "#ffd84a"); }
+      if (a.dizzy > 0) for (let k = 0; k < 3; k++) { const an = t * 6 + k * 2.1; R(Math.round(a.x - cam + Math.cos(an) * 6), Math.round(ay - 3 + Math.sin(an) * 2), 1, 1, k % 2 ? "#ffd84a" : "#ffffff"); }
       if (a.state === "wary") { const qx = Math.round(a.x - cam) - 1, qy = ay - 9 + (Math.floor(a.t * 3) % 2);
         ctx.fillStyle = "#fff";
         ctx.fillRect(qx, qy, 3, 1); ctx.fillRect(qx + 2, qy + 1, 1, 2); ctx.fillRect(qx + 1, qy + 3, 1, 2); ctx.fillRect(qx + 1, qy + 6, 1, 1); }
@@ -819,6 +973,7 @@
   function drawLevel(t) {
     const cam = S.cam; drawWorldBackground(cam, t);
     if (WORLDS[0].x0 + 260 < cam + W + 30) drawCrackedSign(WORLDS[0].x0 + 260, cam);
+    if (cam < 260) drawTutorial(cam, t);
     if (level_wheel) { const wv = level_wheel, ox = Math.round(wv.cx - cam); if (ox > -80 && ox < W + 80) {
       for (let k = 0; k < 82; k++) { R(ox - k * .5, wv.cy + k, 2, 1, "#3a2f48"); R(ox + k * .5, wv.cy + k, 2, 1, "#3a2f48"); }
       for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; R(ox + Math.cos(an) * wv.r, wv.cy + Math.sin(an) * wv.r, 1, 1, "#5a4a68"); }
