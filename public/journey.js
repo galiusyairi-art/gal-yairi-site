@@ -155,22 +155,22 @@
   }
 
   /* ---------- Sprites ---------- */
-  // Gal: dark hair, full beard, burgundy paisley shirt, navy trousers.
-  const GP = { K: "#140d10", H: "#2b1d17", h: "#4a3529", S: "#e3a98a", s: "#bf7f66", B: "#3b2a22", b: "#5a4134", E: "#140d10",
-    R: "#8c2a3f", r: "#5f1a2c", p: "#2b2650", N: "#2c3550", n: "#1d2338", O: "#17151a" };
+  // Gal: swept-back dark hair, high forehead, short beard, burgundy paisley shirt, grey trousers, brown oxfords.
+  const GP = { K: "#140d10", H: "#2b1d17", h: "#4a3529", S: "#e9b496", s: "#c98f72", B: "#4a3428", b: "#7a5842", E: "#140d10", W: "#ffffff", m: "#6e2a2a",
+    R: "#8c2a3f", r: "#5f1a2c", p: "#3d1428", L: "#3a2418", Y: "#c9a75a", N: "#7b8089", n: "#5b6068", O: "#6b3a1e", o: "#a0623a" };
   const head = [
     "......KKKKK.....",
-    ".....KHHHHHK....",
-    "....KHHhHHHHK...",
-    "....KHHHHHHHK...",
-    "....KHHHSSSSK...",
-    "....KHHSSSESK...",
-    "....KHsSSSSSSK..",
-    "....KHSSSSSSK...",
-    "....KBBbSBBBK...",
-    "....KBBBBBBBK...",
-    ".....KBBBBBK....",
-    "......KSSSK.....",
+    ".....KHHhHHK....",
+    "....KHHHHhHHK...",
+    "....KHSSSSHHK...",
+    "...KHSSSSSSSHK..",
+    "...KsSHHSSHHSK..",
+    "...KsSWESSWESK..",
+    "...KKSSSSSsSSK..",
+    "....KbSSSSssbK..",
+    "....KBbmWWmbBK..",
+    ".....KBBbBBBK...",
+    "......KSSsK.....",
   ];
   const torso = [
     "....KRRRRRRK....",
@@ -179,12 +179,12 @@
     "...KRrRpRRRrK...",
     "...KSKRRRRpKSK..",
     "....KRRRRRRK....",
-    "....KNNNNNNK....",
+    "....KLLLYLLK....",
   ];
-  const legsIdle = ["....KNNnNNNK....", "....KNNKKNNK....", "....KNNK.KNNK...", "...KOOOK.KOOOK..", "...KKKKK.KKKKK.."];
-  const legsRunA = ["....KNNNKNNK....", "...KNNK..KNNK...", "..KNNK....KNNK..", ".KOOOK....KOOOK.", ".KKKKK....KKKKK."];
-  const legsRunB = ["....KNNNNNK.....", ".....KNNNK......", ".....KNNNK......", "....KOOOOOK.....", "....KKKKKKK....."];
-  const legsJump = ["....KNNNNNNK....", "...KNNK.KNNNK...", "...KOOK..KOOOK..", "...KKK....KKKK..", "................"];
+  const legsIdle = ["....KNNnNNNK....", "....KNNKKNNK....", "....KNNK.KNNK...", "...KOoOK.KOoOK..", "...KKKKK.KKKKK.."];
+  const legsRunA = ["....KNNNKNNK....", "...KNNK..KNNK...", "..KNNK....KNNK..", ".KOoOK....KOoOK.", ".KKKKK....KKKKK."];
+  const legsRunB = ["....KNNNNNK.....", ".....KNNNK......", ".....KNNNK......", "....KOOoOOK.....", "....KKKKKKK....."];
+  const legsJump = ["....KNNNNNNK....", "...KNNK.KNNNK...", "...KOOK..KOoOK..", "...KKK....KKKK..", "................"];
   const frame = legs => sprite([...head, ...torso, ...legs], GP);
   const GAL = { idle: frame(legsIdle), runA: frame(legsRunA), runB: frame(legsRunB), jump: frame(legsJump) };
   const GALL = Object.fromEntries(Object.entries(GAL).map(([k, v]) => [k, flipped(v)]));
@@ -1034,7 +1034,7 @@
     x.fillStyle = "#0e1a2b"; x.fillRect(0, 0, 1200, 630);
     for (let i = 0; i < 140; i++) { x.fillStyle = i % 3 ? "#ffffff33" : "#f2d27a66"; x.fillRect((i * 397) % 1200, (i * 211) % 630, 4, 4); }
     x.fillStyle = "#f2d27a"; x.fillRect(24, 24, 1152, 8); x.fillRect(24, 598, 1152, 8); x.fillRect(24, 24, 8, 582); x.fillRect(1168, 24, 8, 582);
-    const img = new Image(); img.src = "/assets/gal-pixel.png"; await img.decode().catch(() => {});
+    const img = new Image(); img.src = "/assets/gal-pixel.png?v=12"; await img.decode().catch(() => {});
     x.fillStyle = "#f2d27a"; x.fillRect(84, 150, 296, 296); x.drawImage(img, 92, 158, 280, 280);
     const cp = compass(), rk = S.end.rank;
     x.textBaseline = "top"; x.fillStyle = "#f2d27a"; x.font = "24px 'Press Start 2P'"; x.fillText("THE JOURNEY: LEVEL COMPLETE", 440, 120);
