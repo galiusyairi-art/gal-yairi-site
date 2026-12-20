@@ -1,15 +1,19 @@
-app = "gal-yairi"
-primary_region = "fra"
+# fly.toml app configuration file generated for gal-yairi on 2026-12-20T15:11:21Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'gal-yairi'
+primary_region = 'fra'
 
 [build]
-
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
