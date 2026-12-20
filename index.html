@@ -14,7 +14,7 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/gal.webp" as="image">
-<link rel="stylesheet" href="/styles.css?v=4">
+<link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body>
 <a class="skip" href="#vision">Skip to content</a>
@@ -167,30 +167,39 @@
 </section>
 </main>
 
-<div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Career journey, an interactive game" hidden>
-  <div class="j-sky"></div>
-  <div class="j-world" id="jWorld">
-    <div class="j-far" id="jFar"></div>
-    <div class="j-mid" id="jMid"></div>
-    <div class="j-track" id="jTrack"></div>
+<div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="The journey, a pixel-art game about Gal's career" hidden>
+  <div class="jg-stage" id="jgStage">
+    <canvas id="jc" width="384" height="216"></canvas>
+    <div class="jg-hud">
+      <div class="jg-profile">
+        <img src="/assets/gal-pixel.png" alt="Gal" width="32" height="32">
+        <div class="jg-relics" id="jgRelics" aria-label="Relics"></div>
+        <div class="jg-hearts" id="jgHearts" aria-label="Lives"></div>
+      </div>
+      <div class="jg-gems" aria-label="Skills collected"><i></i><b id="jgGems">0</b>/<span id="jgGemsT">0</span></div>
+      <div class="jg-tools">
+        <button id="jgSkip" class="jg-mini">Skip to the boss</button>
+        <button id="jgMute" class="jg-mini" aria-pressed="true">Sound: on</button>
+        <button id="jgClose" class="jg-mini jg-x" aria-label="Close the game">✕</button>
+      </div>
+      <div class="jg-boss" id="jgBoss" hidden><span>The Bureaucraken</span><div class="bar"><i id="jgBossBar"></i></div></div>
+    </div>
+    <div class="jg-toasts" id="jgToasts" aria-live="polite"></div>
+    <div class="jg-banner" id="jgBanner" aria-live="polite"></div>
+    <div class="jg-card" id="jgCard" aria-live="polite"></div>
+    <div class="jg-center" id="jgCenter" hidden></div>
+    <p class="jg-help">Arrow keys to move, Space or ↑ to jump, Esc to leave</p>
   </div>
-  <div class="j-hud">
-    <div class="j-progress"><i id="jProg"></i></div>
-    <span class="j-coins"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 5v10" stroke="currentColor" stroke-width="2"/></svg><b id="jCoins">0</b> skills</span>
-    <button class="j-skip" id="jSkip">Skip to the end</button>
-    <button class="x j-close" id="jClose" aria-label="Close journey">×</button>
+  <div class="jg-pad">
+    <button id="jgL" aria-label="Walk left">◀</button>
+    <button id="jgR" aria-label="Walk right">▶</button>
+    <button id="jgJ" class="jump" aria-label="Jump">A</button>
   </div>
-  <div class="j-card" id="jCard" aria-live="polite"></div>
-  <div class="j-help" id="jHelp">Use ← → to walk and space to jump. On a phone, hold the arrows.</div>
-  <div class="j-pad">
-    <button id="jLeft" aria-label="Walk back">◀</button>
-    <button id="jJump" aria-label="Jump">▲</button>
-    <button id="jRight" aria-label="Walk forward">▶</button>
-  </div>
+  <p class="jg-rotate">Turn your phone sideways for the best view.</p>
 </div>
 
-<script src="/data.js?v=4"></script>
-<script src="/main.js?v=4"></script>
-<script src="/journey.js?v=4"></script>
+<script src="/data.js?v=6"></script>
+<script src="/main.js?v=6"></script>
+<script src="/journey.js?v=6"></script>
 </body>
 </html>
