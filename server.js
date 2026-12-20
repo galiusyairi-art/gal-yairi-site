@@ -159,7 +159,7 @@ function serve(req, res, url) {
     const headers = { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
       "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=3600" };
     if (/text|javascript|svg/.test(type) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
-      const key = file + ":" + buf.length; let gz = cache.get(key); if (!gz) { gz = zlib.gzipSync(buf); cache.set(key, gz); }
+      const key = file + ":" + crypto.createHash("md5").update(buf).digest("hex"); let gz = cache.get(key); if (!gz) { gz = zlib.gzipSync(buf); cache.set(key, gz); }
       headers["Content-Encoding"] = "gzip"; headers.Vary = "Accept-Encoding"; res.writeHead(200, headers); return res.end(req.method === "HEAD" ? undefined : gz);
     }
     res.writeHead(200, headers); res.end(req.method === "HEAD" ? undefined : buf);

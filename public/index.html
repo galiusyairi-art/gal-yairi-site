@@ -14,7 +14,7 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/gal.webp" as="image">
-<link rel="stylesheet" href="/styles.css?v=8">
+<link rel="stylesheet" href="/styles.css?v=10">
 </head>
 <body>
 <a class="skip" href="#vision">Skip to content</a>
@@ -168,6 +168,7 @@
 </main>
 
 <div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="The journey, a pixel-art game about Gal's career" hidden>
+  <div class="jg-rot" id="jgRot">
   <div class="jg-stage" id="jgStage">
     <canvas id="jc" width="384" height="216"></canvas>
     <div class="jg-hud">
@@ -176,16 +177,17 @@
         <div class="jg-relics" id="jgRelics" aria-label="Relics"></div>
         <div class="jg-hearts" id="jgHearts" aria-label="Lives"></div>
       </div>
-      <div class="jg-score" aria-label="Score"><small>Score</small><b id="jgScore">0</b></div>
-      <div class="jg-gems" aria-label="Skills collected"><i></i><b id="jgGems">0</b>/<span id="jgGemsT">0</span></div>
+      <div class="jg-gems" aria-label="Gems collected"><i></i><b id="jgGems">0</b>/<span id="jgGemsT">0</span></div>
       <div class="jg-tools">
-        <button id="jgSkip" class="jg-mini">Skip to the boss</button>
-        <button id="jgMusic" class="jg-mini" aria-pressed="true">Music: on</button>
-        <button id="jgMute" class="jg-mini" aria-pressed="true">Sound: on</button>
-        <button id="jgClose" class="jg-mini jg-x" aria-label="Close the game">✕</button>
+        <button id="jgSound" class="jg-mini jg-ico" aria-pressed="true" aria-label="Mute sound and music">
+          <svg viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 3h2v4H0zM2 3h1v4H2zM3 2h1v6H3zM4 1h1v8H4zM5 0h1v10H5z" fill="currentColor"/><g class="waves" fill="currentColor"><path d="M7 4h1v2H7zM8 2h1v1H8zM8 7h1v1H8zM9 3h1v4H9zM10 1h1v1h-1zM10 8h1v1h-1zM11 2h1v6h-1z"/></g><g class="mute" fill="currentColor"><path d="M7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM10 3h1v1h-1zM9 4h1v1H9zM8 5h1v1H8zM7 6h1v1H7z"/></g></svg>
+        </button>
+        <button id="jgClose" class="jg-mini jg-ico" aria-label="Close the game">✕</button>
       </div>
+      <div class="jg-score" aria-label="Score"><small>Score</small><b id="jgScore">0</b></div>
       <div class="jg-boss" id="jgBoss" hidden><span>The Bureaucraken</span><div class="bar"><i id="jgBossBar"></i></div></div>
     </div>
+    <div class="jg-year" id="jgYear" aria-live="polite"></div>
     <div class="jg-toasts" id="jgToasts" aria-live="polite"></div>
     <div class="jg-banner" id="jgBanner" aria-live="polite"></div>
     <div class="jg-card" id="jgCard" aria-live="polite"></div>
@@ -197,11 +199,11 @@
     <button id="jgR" aria-label="Walk right">▶</button>
     <button id="jgJ" class="jump" aria-label="Jump">A</button>
   </div>
-  <p class="jg-rotate">Turn your phone sideways for the best view.</p>
+  </div>
 </div>
 
-<script src="/data.js?v=8"></script>
-<script src="/main.js?v=8"></script>
-<script src="/journey.js?v=8"></script>
+<script src="/data.js?v=10"></script>
+<script src="/main.js?v=10"></script>
+<script src="/journey.js?v=10"></script>
 </body>
 </html>

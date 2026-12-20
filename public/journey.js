@@ -83,6 +83,15 @@
     gameOver: () => arp([523, 494, 466, 440, 392, 349, 330, 262], .14, .5, .05, .18),
     victory: () => { arp([523, 523, 523, 659, 784, 659, 784, 1047], .11, .25, .055, .16); [262, 330, 392].forEach(f => tone(f, f, 1.1, "triangle", .06, .88)); },
     ui: () => tone(880, 1320, .05, .25, .03),
+    djump: () => { tone(520, 1040, .1, .125, .04); noise(.06, .02, 5000); },
+    crack: () => { noise(.08, .05, 2500); tone(300, 120, .08, .5, .02); },
+    tick: () => tone(1800, 1800, .03, .125, .02),
+    switchOn: () => { tone(200, 400, .15, "triangle", .08); arp([392, 494, 587, 784], .06, .25, .04, .1); },
+    secret: () => { arp([784, 988, 1175, 1568, 1976, 2349], .06, .25, .05, .16); tone(196, 196, .8, "triangle", .07, .05); },
+    flap: () => { noise(.05, .03, 3000); noise(.05, .025, 3000, .09); noise(.05, .02, 3000, .18); },
+    hop: () => tone(300, 700, .08, "triangle", .04),
+    meow: () => tone(700, 500, .22, .25, .03),
+    phase: () => { tone(90, 50, 1, "sawtooth", .1); noise(.6, .08, 400); },
   };
 
   /* Music: a tiny tracker. One token per step: note, "-" hold, "." rest. Chords join notes with "+". */
@@ -226,12 +235,42 @@
     "..KK..................KK....",
   ], { Y: "#b8862a", y: "#f2d27a", c: "#7fd6e6", W: "#ffffff", R: "#8c2a3f", r: "#a63a52", K: "#3a3f4f" });
 
+  /* Pixel icons for the questions, the compass and the summary */
+  const IP = { K: "#140d10", P: "#ff8fc8", p: "#c75a96", R: "#ff4a5e", r: "#b02a3c", S: "#e3a98a", s: "#bf7f66", Y: "#f2d27a", y: "#b8862a", W: "#ffffff", C: "#7fd6e6", c: "#2a8fb0", G: "#5fd0ff", g: "#1f6f9e", B: "#2b2650" };
+  const ICON_ART = {
+    architect: [".....KKKK....", "...KKPPPPKK..", "..KPPpPPpPPK.", ".KPpPPPPpPPPK", ".KPPPpPPPPpPK", "KPpPPPPpPPPPK", "KPPPpPPPPpPPK", ".KPPPPpPPPPK.", ".KPpPPPPpPPK.", "..KKPPPPKKK..", "....KsK......", "....KsK......", "....KKK......"],
+    mentor: ["..KK.....KK..", ".KRRK...KRRK.", "KRWRRK.KRRRRK", "KRWRRRKRRRRRK", "KRRRRRRRRRRRK", "KRRRRRRRRRRrK", ".KRRRRRRRRrK.", "..KRRRRRRrK..", "...KRRRRrK...", "....KRRrK....", ".....KrK.....", "......K......", "............."],
+    pragmatist: ["..KKKK.......", ".KSSSSK......", ".KSSsSK......", ".KSSSSK......", "..KSSK...KK..", "..KSSK..KSSK.", "..KSSKKKSSSSK", "..KSSSSSSsSSK", "..KSSSSSSSSSK", "..KSSSSSSSSK.", "...KKSSSSKK..", ".....KKKK....", "............."],
+    explorer: ["....KKKKK....", "..KKYYYYYKK..", ".KYYyKKKyYYK.", ".KYKCC.WWKYK.", "KYK.CCWWW.KYK", "KYK..CWW..KYK", "KYK..KYK..KYK", "KYK..RRC..KYK", "KYK.RRR.C.KYK", ".KYKRR..CKYK.", ".KYYyKKKyYYK.", "..KKYYYYYKK..", "....KKKKK...."],
+    gem: [".....K.....", "....KGK....", "...KWGGK...", "..KWGGGgK..", ".KGGGGGggK.", "KGGGGGGgggK", ".KgGGGGggK.", "..KgGGggK..", "...KgggK...", "....KgK....", ".....K....."],
+    relic: ["KKKKKKKKKK.", "KYYYYYYYYK.", "KYYyyyyYYKK", "KYYYYYYYYKY", ".KYYYYYYK.K", "..KYYYYK.K.", "...KYYKKK..", "....KYK....", "...KKYKK...", "..KYYYYYK..", "..KKKKKKK.."],
+    clock: ["...KKKKK...", "..KWWWWWK..", ".KWWWKWWWK.", "KWWWWKWWWWK", "KWWWWKWWWWK", "KWWWWKKKWWK", "KWWWWWWWWWK", "KWWWWWWWWWK", ".KWWWWWWWK.", "..KWWWWWK..", "...KKKKK..."],
+    heart: [".KK...KK.", "KRRK.KRRK", "KRWRKRRRK", "KRRRRRRRK", ".KRRRRRK.", "..KRRRK..", "...KRK...", "....K...."],
+  };
+  const ICON = Object.fromEntries(Object.entries(ICON_ART).map(([k, rows]) => { const sp = sprite(rows, IP); return [k, sp.toDataURL()]; }));
+  const ICON_LABEL = { architect: "Mind: redesign the system", mentor: "Heart: people and relationships", pragmatist: "Strength: mastery and foundations", explorer: "Compass: freedom to explore" };
+  const ico = (k, cls = "px") => `<img class="${cls}" src="${ICON[k]}" alt="">`;
+
+  /* Wildlife sprites: [idle A, idle B, move] */
+  const AP = { K: "#141018", k: "#2a2433", g: "#4a4458", Y: "#f2c94c", W: "#f4f4f4", w: "#cfd6e0", O: "#f08a2a", G: "#3f9a3a", L: "#7fd06a", P: "#ff4fb8", C: "#2ef2ff", B: "#8a8f9e", b: "#6a7080", R: "#c0403a" };
+  const ANIM = {
+    crow: [["...KK....", "..KKYK...", ".KKKKKO..", "KKKKKK...", ".KKKKK...", "..K..K..."], [".........", "...KK....", "..KKYK...", ".KKKKKKO.", "KKKKKK...", "..K..K..."], ["K.......K", "KK..KK.KK", ".KKKKYKK.", "..KKKKO..", "...KK....", "........."]],
+    frog: [["..L.L..", ".LGLGL.", "LLLLLLL", "GLLLLLG", "G.G.G.G"], ["..L.L..", ".LGLGL.", "LLYYYLL", "GLLLLLG", "G.G.G.G"], ["..L.L..", ".LGLGLL", "LLLLLL.", ".GL..LG", "G.....G"]],
+    penguin: [["..KK...", ".KWYK..", ".KWWKO.", "KKWWK..", "KKWWKK.", ".KWWK..", ".O..O.."], [".KK....", "KWYK...", "KWWKO..", "KKWWK..", "KKWWKK.", ".KWWK..", "..O.O.."], ["...........", "...........", "....KKKKK..", ".KKKWWWWYKO", "OKKWWWWWWK.", "...........", "..........."]],
+    hare: [[".W.W....", ".W.W....", ".WWWW...", "WWKWW...", ".WWWWWW.", ".WWWWWWW", "..W..W.."], [".W.W....", ".W.W....", ".WWWW...", "WWKWW...", ".WWWWWW.", ".WWWWWWW", ".W...W.."], ["........", "W.W.....", "WWWWWWW.", "WKWWWWWW", ".WWWWWWW", "W......W", "........"]],
+    cat: [["K.K.......", "KKK.......", "KCK.....K.", "KKKKKKK.K.", ".KKKKKKKK.", ".K.K..K.K."], ["K.K.......", "KKK.......", "KCK......K", "KKKKKKK..K", ".KKKKKKKK.", ".K.K..K.K."], [".......K.K", "........KK", "KKKKKKKKCK", "KKKKKKKKK.", "K.......K.", ".........."]],
+    pigeon: [["..BB...", ".BBKB..", "bBBBBO.", "bbBBB..", ".bBBB..", "..O.O.."], [".......", "..BB...", ".BBKB..", "bBBBBBO", "bbBBB..", "..O.O.."], ["B.....B", "BB.B.BB", ".BBBKB.", "..BBBO.", "...B...", "......."]],
+  };
+  const ANIMS = Object.fromEntries(Object.entries(ANIM).map(([k, fr]) => [k, fr.map(f => sprite(f, AP))]));
+  const ANIMSL = Object.fromEntries(Object.entries(ANIMS).map(([k, fr]) => [k, fr.map(flipped)]));
+  const FLEE = { crow: "fly", pigeon: "fly", frog: "hop", hare: "hop", penguin: "slide", cat: "leap" };
+
   /* ---------- Worlds ---------- */
   const WORLDS = [
     { key: "jungle", name: "The Jungle", years: "2012–2015", len: 1450, gem: ["#2fd06b", "#a8ffc4", "#14803d"],
       relic: { name: "Idol of Curiosity", text: "Why do people want to learn? The question behind everything since." },
       milestones: [
-        { x: 150, y: "2012", t: "Ben-Gurion University", p: "B.A. in Education and Behavioral Science. Three published papers by 2015." },
+        { x: 260, y: "2012", t: "Ben-Gurion University", p: "B.A. in Education and Behavioral Science. Three published papers by 2015." },
         { x: 600, y: "2014", t: "Complex systems", p: "UX and data architecture for high-stakes software, including military command and control." },
         { x: 1020, y: "2015", t: "Senior UX/UI designer", p: "Gaming, finance, defence, medical and mobile products." } ],
       skills: ["Psychology", "Sociology", "Anthropology", "Education science", "Academic research", "UX design", "Data architecture", "Complex systems"] },
@@ -299,19 +338,66 @@
   WORLDS.forEach(w => { w.x0 = LEVEL_END; LEVEL_END += w.len; w.relicX = w.x0 + w.len - 120; });
   const worldAt = x => { for (let i = 0; i < WORLDS.length; i++) if (x < WORLDS[i].x0 + WORLDS[i].len) return i; return WORLDS.length - 1; };
 
+  const SECRETS = ["Secret: Curiosity", "Secret: Resilience", "Secret: Systems thinking", "Secret: Vision"];
+  const P = (x, y, w, world, o = {}) => Object.assign({ x, y, w, world, bx: x, by: y, dx: 0, dy: 0, type: "static", ax: 0, ay: 0, sp: 1, ph: 0 }, o);
+  let level_wheel = null;
   function buildLevel() {
-    const gems = [], plats = [];
+    const gems = [], plats = [], switches = [], animals = [];
     WORLDS.forEach((w, wi) => {
-      const n = w.skills.length, a = w.x0 + 110, b = w.relicX - 140;
+      const n = w.skills.length, a = w.x0 + 150, b = w.relicX - 330;
       w.skills.forEach((s, i) => {
-        const x = Math.round(a + (b - a) * (i + .5) / n), kind = i % 4; let gx = x, y = GROUND - 14;
-        if (kind === 1) { plats.push({ x: x - 22, y: GROUND - 34, w: 44, world: wi }); y = GROUND - 48; }
-        if (kind === 2) y = GROUND - 50;
-        if (kind === 3) { plats.push({ x: x - 30, y: GROUND - 30, w: 28, world: wi }); plats.push({ x: x + 4, y: GROUND - 58, w: 30, world: wi }); y = GROUND - 72; gx = x + 19; }
-        gems.push({ x: gx, y, label: s, world: wi, got: false, phase: Math.random() * 6 });
+        const x = Math.round(a + (b - a) * (i + .5) / n), kind = (i + wi) % 5; let gx = x, gy = GROUND - 52;
+        if (kind === 1) { plats.push(P(x - 14, GROUND - 58, 28, wi)); gy = GROUND - 82; }
+        if (kind === 2) { plats.push(P(x - 16, GROUND - 46, 32, wi, { type: "move", ax: 46, sp: .9 + wi * .1, ph: i })); gy = GROUND - 98; }
+        if (kind === 3) { plats.push(P(x - 46, GROUND - 32, 16, wi), P(x - 16, GROUND - 64, 16, wi), P(x + 14, GROUND - 96, 18, wi)); gy = GROUND - 120; gx = x + 23; }
+        if (kind === 4) { plats.push(P(x - 14, GROUND - 60, 28, wi, { type: "move", ay: 36, sp: .8, ph: i })); gy = GROUND - 122; }
+        gems.push({ x: gx, y: gy, label: s, world: wi, got: false, phase: Math.random() * 6 });
       });
+      // The secret: one gem you can always see, and a puzzle to reach it
+      const sx = w.relicX - 190, steps = [[-40, -36], [-6, -66], [28, -96], [62, -124]];
+      if (wi === 0) { // a hidden vine stair, revealed by a stone switch on a high ledge
+        plats.push(P(sx - 92, GROUND - 58, 22, wi)); switches.push({ x: sx - 81, y: GROUND - 58, world: wi, t: 0 });
+        steps.forEach(([dx, dy], k) => plats.push(P(sx + dx, GROUND + dy, 18, wi, { type: "hidden", sw: 0, k })));
+        gems.push({ x: sx + 71, y: GROUND - 150, label: SECRETS[0], world: wi, secret: true, got: false, phase: 0 });
+      }
+      if (wi === 1) { // ice that cracks under your feet: keep moving
+        steps.forEach(([dx, dy]) => plats.push(P(sx + dx, GROUND + dy, 18, wi, { type: "crumble", st: 0 })));
+        gems.push({ x: sx + 71, y: GROUND - 150, label: SECRETS[1], world: wi, secret: true, got: false, phase: 0 });
+      }
+      if (wi === 2) { // neon steps that blink in sequence: find the rhythm
+        steps.forEach(([dx, dy], k) => plats.push(P(sx + dx, GROUND + dy, 18, wi, { type: "blink", per: 2.4, off: k * .6 })));
+        gems.push({ x: sx + 71, y: GROUND - 150, label: SECRETS[2], world: wi, secret: true, got: false, phase: 0 });
+      }
+      if (wi === 3) { // ride the Riesenrad gondolas to the top
+        const cx = sx + 20, cy = GROUND - 82; level_wheel = { cx, cy, r: 44, world: wi };
+        for (let k = 0; k < 4; k++) plats.push(P(cx, cy, 16, wi, { type: "wheel", cx, cy, r: 44, ph: k * Math.PI / 2, sp: .5 }));
+        gems.push({ x: cx, y: cy - 74, label: SECRETS[3], world: wi, secret: true, got: false, phase: 0 });
+      }
     });
-    return { gems, plats };
+    // Wildlife: approach and they run
+    const A = (type, x, y, world, extra) => animals.push(Object.assign({ type, x, y, world, state: "idle", t: Math.random() * 3, vx: 0, vy: 0, face: -1, ground: y }, extra));
+    A("crow", WORLDS[0].x0 + 260 + 6, GROUND - 44, 0);
+    A("frog", WORLDS[0].x0 + 760, GROUND, 0);
+    A("penguin", WORLDS[1].x0 + 520, GROUND, 1); A("hare", WORLDS[1].x0 + 1000, GROUND, 1);
+    A("cat", WORLDS[2].x0 + 420, GROUND, 2); A("pigeon", WORLDS[2].x0 + 940, GROUND, 2);
+    A("pigeon", WORLDS[3].x0 + 300, GROUND, 3); A("pigeon", WORLDS[3].x0 + 318, GROUND, 3, { face: 1 }); A("pigeon", WORLDS[3].x0 + 600, GROUND, 3);
+    return { gems, plats, switches, animals };
+  }
+  function platActive(p, t) {
+    if (p.type === "hidden") return level.switches[p.sw].t > 0;
+    if (p.type === "blink") return ((t + p.off) % p.per) < p.per * .5;
+    if (p.type === "crumble") return p.st < 2;
+    return true;
+  }
+  function updatePlats(t, dt) {
+    for (const p of level.plats) {
+      const ox = p.x, oy = p.y;
+      if (p.type === "move") { p.x = p.bx + Math.sin(t * p.sp + p.ph) * p.ax; p.y = p.by + Math.sin(t * p.sp + p.ph) * p.ay; }
+      if (p.type === "wheel") { const a = t * p.sp + p.ph; p.x = p.cx + Math.cos(a) * p.r - p.w / 2; p.y = p.cy + Math.sin(a) * p.r; }
+      if (p.type === "crumble") { if (p.st === 1 && (p.tm -= dt) <= 0) { p.st = 2; p.tm = 3; p.fall = 0; sfx.crack(); } else if (p.st === 2) { p.fall += dt * 140; if ((p.tm -= dt) <= 0) { p.st = 0; p.fall = 0; } } }
+      p.dx = p.x - ox; p.dy = p.y - oy;
+    }
+    for (const s of level.switches) if (s.t > 0) { const was = s.t; s.t -= dt; if (s.t < 2.2 && Math.floor(s.t * 4) !== Math.floor(was * 4)) sfx.tick(); }
   }
 
   /* ---------- Backgrounds ---------- */
@@ -431,10 +517,40 @@
       if (wk === "vienna" && n % 9 === 0) { R(sx + 7, GROUND - 34, 2, 34, "#2c2038"); R(sx + 4, GROUND - 38, 8, 5, "#2c2038"); R(sx + 5, GROUND - 37, 6, 3, "#ffd88a"); }
     }
   }
-  function drawPlatform(p, cam) {
-    const g = BG[WORLDS[p.world].key].ground, x = Math.round(p.x - cam);
-    R(x, p.y, p.w, 6, g[2]); R(x, p.y, p.w, 2, g[0]); R(x, p.y + 6, p.w, 1, "#00000055");
-    for (let i = 4; i < p.w - 2; i += 8) R(x + i, p.y + 3, 2, 2, g[3]);
+  function drawPlatform(p, cam, t) {
+    const g = BG[WORLDS[p.world].key].ground, x = Math.round(p.x - cam), y = Math.round(p.y);
+    if (p.type === "hidden") {
+      const sw = level.switches[p.sw];
+      if (sw.t <= 0) { if (Math.sin(t * 3 + p.k) > .9) R(x + p.w / 2, y - 2, 1, 1, "#7fd06a88"); return; }
+      if (sw.t < 2.2 && Math.floor(sw.t * 8) % 2) return;
+      R(x, y, p.w, 4, "#2b7a40"); R(x, y, p.w, 1, "#7fd06a"); for (let i = 1; i < p.w; i += 5) R(x + i, y + 4, 1, 3, "#1f5a33"); return;
+    }
+    if (p.type === "blink") {
+      const on = platActive(p, t), ph = ((t + p.off) % p.per) / (p.per * .5), warn = on && ph > .78;
+      if (!on) { for (let i = 0; i < p.w; i += 3) R(x + i, y, 1, 1, "#ff4fb855"); return; }
+      R(x, y, p.w, 4, warn && Math.floor(t * 16) % 2 ? "#ff4fb8" : "#2ef2ff"); R(x, y + 4, p.w, 2, "#2ef2ff44"); return;
+    }
+    if (p.type === "crumble") {
+      if (p.st === 2) { if (p.fall < 60) { ctx.globalAlpha = Math.max(0, 1 - p.fall / 60); R(x, y + p.fall, p.w, 5, "#bfe3f2"); ctx.globalAlpha = 1; } else if (p.tm < .6) { ctx.globalAlpha = .4; R(x, y, p.w, 5, "#bfe3f2"); ctx.globalAlpha = 1; } return; }
+      const sh = p.st === 1 ? Math.round(Math.sin(t * 60)) : 0;
+      R(x + sh, y, p.w, 5, "#bfe3f2"); R(x + sh, y, p.w, 1, "#ffffff"); R(x + sh + 4, y + 1, 1, 3, "#6fa3c7"); R(x + sh + 11, y + 2, 1, 3, "#6fa3c7"); return;
+    }
+    if (p.type === "wheel") { R(x, y, p.w, 3, "#c9a75a"); R(x + 2, y + 3, p.w - 4, 6, "#8a2a3f"); R(x + 4, y + 4, 3, 3, "#ffd88a"); R(x + 9, y + 4, 3, 3, "#ffd88a"); return; }
+    R(x, y, p.w, 6, g[2]); R(x, y, p.w, 2, g[0]); R(x, y + 6, p.w, 1, "#00000055");
+    for (let i = 4; i < p.w - 2; i += 8) R(x + i, y + 3, 2, 2, g[3]);
+    if (p.type === "move") { R(x + p.w / 2 - 1, y + 6, 2, 2, "#ffd88a"); }
+  }
+  function drawSwitch(s, cam, t) {
+    const x = Math.round(s.x - cam), y = s.y, on = s.t > 0;
+    R(x - 6, y - 3, 12, 3, "#5a5068"); R(x - 4, y - (on ? 4 : 6), 8, on ? 1 : 3, on ? "#2fd06b" : "#8a2a3f");
+    if (!on && Math.sin(t * 4) > 0) R(x - 1, y - 9, 2, 2, "#2fd06b");
+  }
+  function drawCrackedSign(x, cam) {
+    const sx = Math.round(x - cam), y = GROUND;
+    R(sx, y - 30, 3, 30, "#4a3420"); R(sx - 1, y - 30, 1, 30, "#2a1c10");
+    R(sx - 16, y - 44, 36, 15, "#7a5632"); R(sx - 16, y - 44, 36, 1, "#a07848"); R(sx - 16, y - 30, 36, 1, "#3a2814");
+    R(sx - 9, y - 44, 1, 4, "#2a1c10"); R(sx - 8, y - 40, 1, 3, "#2a1c10"); R(sx - 7, y - 37, 1, 2, "#2a1c10"); R(sx + 12, y - 43, 1, 3, "#2a1c10"); R(sx + 11, y - 40, 1, 4, "#2a1c10"); R(sx + 17, y - 44, 3, 2, "#0d2420");
+    ctx.fillStyle = "#f3e6d8"; ctx.font = "8px 'Press Start 2P'"; ctx.textBaseline = "top"; ctx.fillText("2012", sx - 14, y - 40);
   }
   function drawSign(m, cam, hit, wkey) {
     const x = Math.round(m.x - cam), y = GROUND;
@@ -460,7 +576,7 @@
   }
   function renderHearts() {
     const show = S.ship && ["boss", "bossIntro", "dead"].includes(S.mode);
-    hud.hearts.innerHTML = show ? Array.from({ length: 5 }, (_, i) => `<i class="${i < S.ship.hp ? "on" : ""}"></i>`).join("") : "";
+    hud.hearts.innerHTML = show ? Array.from({ length: 2 }, (_, i) => `<i class="${i < S.ship.hp ? "on" : ""}"></i>`).join("") : "";
   }
   function toast(text, color, plain) {
     const d = document.createElement("div"); d.className = "jg-toast"; d.innerHTML = `<i style="background:${color}"></i><span>${plain ? "" : "+ "}${text}</span>`;
@@ -468,6 +584,11 @@
     setTimeout(() => d.classList.add("out"), 3600); setTimeout(() => d.remove(), 4100);
   }
   let cardTimer = 0, bannerTimer = 0;
+  let yearTimer = 0;
+  function showYear(m, w) {
+    const el = $("#jgYear"); el.classList.remove("show", "out"); void el.offsetWidth;
+    el.innerHTML = `<b>${m.y}</b><strong>${m.t}</strong><span>${m.p}</span>`; el.classList.add("show"); yearTimer = 5.2;
+  }
   function showCard(m, w) { hud.card.innerHTML = `<p class="yr">${m.y}<span>${w.name}</span></p><h3>${m.t}</h3><p>${m.p}</p>`; hud.card.classList.add("show"); cardTimer = 7.5; }
   function banner(top, big, sub, secs = 2.8) { hud.banner.innerHTML = `<small>${top}</small><b>${big}</b>${sub ? `<em>${sub}</em>` : ""}`; hud.banner.classList.add("show"); bannerTimer = secs; }
   function centerPanel(html) { hud.center.innerHTML = html; hud.center.hidden = !html; }
@@ -481,7 +602,7 @@
       relics: [false, false, false, false], gems: 0, score: 0, playTime: 0, answers: [], runId: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), sent: false, worldSeen: -1, signs: new Set(), cut: null, ship: null, boss: null, shots: [], enemyShots: [], drops: [], startTime: performance.now() };
     hud.gemsT.textContent = level.gems.length; hud.gems.textContent = "0"; particles = []; floaters = []; cardTimer = 0; shownScore = 0; hud.score.textContent = "0";
     hud.boss.hidden = true; centerPanel(""); hud.card.classList.remove("show"); hud.toasts.innerHTML = "";
-    renderRelics(); renderHearts(); root.classList.remove("boss-mode"); $("#jgSkip").hidden = false; music.name = "~";
+    renderRelics(); renderHearts(); root.classList.remove("boss-mode"); music.name = "~";
   }
 
   function addScore(n, x, y, world) { S.score += n; floaters.push({ x, y, text: "+" + n, life: 1, world }); }
@@ -491,34 +612,77 @@
   const jumpHeld = () => keys[" "] || keys.ArrowUp || keys.w || keys.W || touch.j;
   function updatePlatform(dt) {
     const p = S.p, left = keys.ArrowLeft || keys.a || keys.A || touch.l, right = keys.ArrowRight || keys.d || keys.D || touch.r;
+    updatePlats(S.t, dt);
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     p.vx += (dir * SPEED - p.vx) * Math.min(1, dt * 14); if (dir) p.face = dir;
+    // ride moving platforms
+    if (p.on) { const pl = p.on; if (platActive(pl, S.t) && p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w && p.vy >= 0) { p.x += pl.dx; p.y = pl.y; } else p.on = null; }
     if (pressed.jump) p.buffer = .14;
     p.buffer -= dt; p.coyote -= dt;
-    if (p.buffer > 0 && (p.ground || p.coyote > 0)) { p.vy = -JUMP; p.ground = false; p.coyote = 0; p.buffer = 0; sfx.jump(); dust(p.x, p.y, 5); }
+    if (p.buffer > 0 && (p.ground || p.coyote > 0)) { p.vy = -JUMP; p.ground = false; p.on = null; p.coyote = 0; p.buffer = 0; p.dj = true; sfx.jump(); dust(p.x, p.y, 5); }
+    else if (pressed.jump && !p.ground && p.dj) { p.vy = -JUMP * .96; p.dj = false; p.buffer = 0; sfx.djump(); for (let i = 0; i < 8; i++) particles.push({ x: p.x, y: p.y - 2, vx: (i - 3.5) * 18, vy: 30 + Math.random() * 20, life: .3, c: "#fff3b0", g: 0 }); }
     p.vy += G * dt * (p.vy < 0 && !jumpHeld() ? 2.2 : 1);
-    let ny = p.y + p.vy * dt; const was = p.ground; p.ground = false;
+    let ny = p.y + p.vy * dt; const was = p.ground; p.ground = false; let land = null;
     if (p.vy >= 0) {
-      for (const pl of level.plats) if (p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w && p.y <= pl.y + 1 && ny >= pl.y) { ny = pl.y; p.vy = 0; p.ground = true; }
-      if (ny >= GROUND) { ny = GROUND; p.vy = 0; p.ground = true; }
+      for (const pl of level.plats) { if (!platActive(pl, S.t)) continue;
+        if (p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w && p.y <= pl.y + 3 + Math.max(0, -pl.dy) && ny >= pl.y) { ny = pl.y; p.vy = 0; p.ground = true; land = pl; } }
+      if (ny >= GROUND) { ny = GROUND; p.vy = 0; p.ground = true; land = null; }
     }
+    p.on = land; if (p.ground) p.dj = false;
+    if (land && land.type === "crumble" && land.st === 0) { land.st = 1; land.tm = .45; sfx.crack(); }
     if (!was && p.ground) { dust(p.x, ny, 4); sfx.land(); }
-    if (was && !p.ground && p.vy >= 0) p.coyote = .1;
+    if (was && !p.ground && p.vy >= 0) { p.coyote = .1; p.dj = true; }
     p.y = ny; p.x = clamp(p.x + p.vx * dt, 8, LEVEL_END - 20);
     const prevStep = Math.floor(p.anim / 14); p.anim += Math.abs(p.vx) * dt;
     if (p.ground && Math.abs(p.vx) > 20 && Math.floor(p.anim / 14) !== prevStep) sfx.step();
     S.cam = lerp(S.cam, clamp(p.x - W * .4, 0, LEVEL_END - W), Math.min(1, dt * 6));
+    // switches
+    for (const s of level.switches) if (p.ground && p.on && Math.abs(p.x - s.x) < 9 && Math.abs(p.y - s.y) < 2 && s.t < 8.5) { if (s.t <= 0) { sfx.switchOn(); toast("Something appeared", "#2fd06b", true); } s.t = 9; }
+    updateAnimals(dt);
 
     const wi = worldAt(p.x);
     if (wi !== S.worldSeen) { S.worldSeen = wi; const w = WORLDS[wi]; banner(`World ${wi + 1}`, w.name, w.years); sfx.world(); playMusic(w.key); }
-    WORLDS.forEach((w, i) => w.milestones.forEach((m, j) => { const id = i + "-" + j; if (!S.signs.has(id) && p.x > w.x0 + m.x - 12) { S.signs.add(id); showCard(m, w); sfx.card(); } }));
+    WORLDS.forEach((w, i) => w.milestones.forEach((m, j) => { const id = i + "-" + j; if (!S.signs.has(id) && p.x > w.x0 + m.x - 12) { S.signs.add(id); showYear(m, w); sfx.card(); } }));
     for (const g of level.gems) if (!g.got && Math.abs(g.x - p.x) < 11 && g.y > p.y - 30 && g.y < p.y + 6) {
-      g.got = true; S.gems++; hud.gems.textContent = S.gems; addScore(100, g.x, g.y - 8, true); const cols = WORLDS[g.world].gem; toast(g.label, cols[0]); sfx.gem();
+      g.got = true; S.gems++; hud.gems.textContent = S.gems; const cols = WORLDS[g.world].gem;
+      if (g.secret) { addScore(500, g.x, g.y - 8, true); toast(g.label, "#fff3b0"); sfx.secret(); shake = .2; } else { addScore(100, g.x, g.y - 8, true); toast(g.label, cols[0]); sfx.gem(); }
       hud.gems.parentElement.classList.remove("bump"); void hud.gems.offsetWidth; hud.gems.parentElement.classList.add("bump");
-      for (let i = 0; i < 16; i++) particles.push({ x: g.x, y: g.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .8) * 120, life: .6, c: cols[i % 2], g: 200 });
+      for (let i = 0; i < (g.secret ? 40 : 16); i++) particles.push({ x: g.x, y: g.y, vx: (Math.random() - .5) * 140, vy: (Math.random() - .8) * 140, life: .7, c: g.secret ? ["#fff3b0", "#ffffff", cols[0]][i % 3] : cols[i % 2], g: 200 });
     }
-    WORLDS.forEach((w, i) => { if (!S.relics[i] && Math.abs(w.relicX - p.x) < 12) collectRelic(i); });
+    WORLDS.forEach((w, i) => { if (!S.relics[i] && Math.abs(w.relicX - p.x) < 12 && p.y > GROUND - 30) collectRelic(i); });
     if (S.qTimer > 0 && (S.qTimer -= dt) <= 0) askQuestion(S.qIndex);
+  }
+  function updateAnimals(dt) {
+    const p = S.p;
+    for (const a of level.animals) {
+      a.t += dt; if (a.gone) continue;
+      if (a.state === "idle") {
+        if (Math.abs(p.x - a.x) < 40 && Math.abs(p.y - a.y) < 60) {
+          a.state = "flee"; a.face = p.x < a.x ? 1 : -1; const k = FLEE[a.type];
+          if (k === "fly") { a.vx = a.face * (50 + Math.random() * 30); a.vy = -70; sfx.flap(); }
+          if (k === "hop") { a.vx = a.face * 70; a.vy = -150; sfx.hop(); }
+          if (k === "slide") { a.vx = a.face * 150; }
+          if (k === "leap") { a.vx = a.face * 110; a.vy = -230; sfx.meow(); }
+        } else if (a.type === "penguin") { a.x += Math.sin(a.t * 1.3) * 6 * dt; a.face = Math.cos(a.t * 1.3) > 0 ? 1 : -1; }
+        else if (a.type === "pigeon" && Math.sin(a.t * .7) > .95) a.face *= -1;
+        continue;
+      }
+      const k = FLEE[a.type];
+      if (k === "fly") { a.vy -= 60 * dt; a.vx += a.face * 40 * dt; }
+      else { a.vy += 520 * dt; }
+      a.x += a.vx * dt; a.y += a.vy * dt;
+      if (k !== "fly" && a.y >= a.ground) { a.y = a.ground; if (k === "hop") { a.vy = -150; sfx.hop(); } else a.vy = 0; }
+      if (a.x < S.cam - 60 || a.x > S.cam + W + 60 || a.y < -40) a.gone = true;
+    }
+  }
+  function drawAnimals(cam, t) {
+    for (const a of level.animals) { if (a.gone || a.x < cam - 20 || a.x > cam + W + 20) continue;
+      const set = a.face > 0 ? ANIMSL : ANIMS, fr = set[a.type];
+      let img = fr[0];
+      if (a.state === "flee") img = (FLEE[a.type] === "fly" ? (Math.floor(a.t * 12) % 2 ? fr[2] : fr[0]) : FLEE[a.type] === "slide" ? fr[2] : (a.y < a.ground - 1 ? fr[2] : fr[0]));
+      else img = (a.type === "crow" || a.type === "pigeon") ? (Math.sin(a.t * 5 + a.x) > .6 ? fr[1] : fr[0]) : (Math.sin(a.t * 2 + a.x) > .7 ? fr[1] : fr[0]);
+      ctx.drawImage(img, Math.round(a.x - cam - img.width / 2), Math.round(a.y - img.height));
+    }
   }
   function collectRelic(i) {
     S.relics[i] = true; renderRelics(); sfx.relic(); shake = .25; addScore(1000, WORLDS[i].relicX, GROUND - 50, true);
@@ -531,8 +695,14 @@
   function dust(x, y, n) { for (let i = 0; i < n; i++) particles.push({ x, y: y - 1, vx: (Math.random() - .5) * 60, vy: -Math.random() * 30, life: .35, c: "#ffffff88", g: 60 }); }
   function drawLevel(t) {
     const cam = S.cam; drawWorldBackground(cam, t);
-    WORLDS.forEach((w, i) => w.milestones.forEach((m, j) => { const x = w.x0 + m.x; if (x > cam - 30 && x < cam + W + 30) drawSign({ ...m, x }, cam, S.signs.has(i + "-" + j), w.key); }));
-    level.plats.forEach(p => { if (p.x + p.w > cam && p.x < cam + W) drawPlatform(p, cam); });
+    if (WORLDS[0].x0 + 260 < cam + W + 30) drawCrackedSign(WORLDS[0].x0 + 260, cam);
+    if (level_wheel) { const wv = level_wheel, ox = Math.round(wv.cx - cam); if (ox > -80 && ox < W + 80) {
+      for (let k = 0; k < 82; k++) { R(ox - k * .5, wv.cy + k, 2, 1, "#3a2f48"); R(ox + k * .5, wv.cy + k, 2, 1, "#3a2f48"); }
+      for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; R(ox + Math.cos(an) * wv.r, wv.cy + Math.sin(an) * wv.r, 1, 1, "#5a4a68"); }
+      for (let k = 0; k < 4; k++) { const an = t * .5 + k * Math.PI / 2; for (let d = 3; d < wv.r; d += 2) R(ox + Math.cos(an) * d, wv.cy + Math.sin(an) * d, 1, 1, "#5a4a68"); }
+      R(ox - 3, wv.cy - 3, 6, 6, "#c9a75a"); } }
+    level.plats.forEach(p => { if (p.x + p.w > cam - 10 && p.x < cam + W + 10) drawPlatform(p, cam, t); });
+    level.switches.forEach(s => drawSwitch(s, cam, t));
     drawGround(cam);
     WORLDS.forEach((w, i) => { const x = Math.round(w.relicX - cam); if (x < -30 || x > W + 30) return;
       R(x - 10, GROUND - 14, 20, 14, "#3a3346"); R(x - 12, GROUND - 16, 24, 3, "#5a5068"); R(x - 8, GROUND - 10, 16, 1, "#2a2436");
@@ -540,7 +710,8 @@
         ctx.globalAlpha = .3 + Math.sin(t * 4) * .1; for (let r = 14; r > 6; r -= 2) R(x - r, GROUND - 34 + bob - r, r * 2, r * 2, w.gem[0] + "33"); ctx.globalAlpha = 1;
         ctx.drawImage(RELICS[i], x - 6, GROUND - 40 + bob);
         for (let k = 0; k < 3; k++) { const a = t * 2 + k * 2.1; R(x + Math.cos(a) * 14, GROUND - 34 + bob + Math.sin(a) * 8, 1, 1, "#ffffff"); } } });
-    level.gems.forEach(g => { if (!g.got && g.x > cam - 10 && g.x < cam + W + 10) drawGem(g, cam, t, WORLDS[g.world].gem); });
+    level.gems.forEach(g => { if (!g.got && g.x > cam - 20 && g.x < cam + W + 20) { if (g.secret) { const r = 9 + Math.sin(t * 3) * 2; ctx.globalAlpha = .25 + Math.sin(t * 3) * .1; for (let k = r; k > 3; k -= 2) R(g.x - cam - k, g.y - k, k * 2, k * 2, "#fff3b022"); ctx.globalAlpha = 1; } drawGem(g, cam, t, g.secret ? ["#fff3b0", "#ffffff", "#c9a75a"] : WORLDS[g.world].gem); } });
+    drawAnimals(cam, t);
     drawGal(S.p, cam);
   }
   function drawGal(p, cam) {
@@ -556,9 +727,9 @@
     if (S.answers[i]) return;
     S.mode = "question"; keys = {}; hud.card.classList.remove("show"); hud.banner.classList.remove("show"); sfx.card();
     const Q = QUESTIONS[i];
-    centerPanel(`<div class="jg-panel jg-q" role="dialog" aria-label="A question from Gal"><small>${WORLDS[i].name} complete. A question before you go on.</small>
-      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}"><b>${"ABCD"[k]}</b><span>${o.t}</span></button>`).join("")}</div>
-      <p class="hint">No right answer. Your choice goes privately to Gal, and thinking earns 250 points.</p></div>`);
+    centerPanel(`<div class="jg-panel jg-q" role="dialog" aria-label="A question from Gal"><small>${WORLDS[i].name} complete</small>
+      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}" title="${ICON_LABEL[o.k]}">${ico(o.k, "px q-ico")}<span>${o.t}</span></button>`).join("")}</div>
+      <p class="hint">No right answer. +250 for thinking.</p></div>`);
     hud.center.querySelectorAll(".jg-opt").forEach(b => b.addEventListener("click", () => answer(i, +b.dataset.k)));
     hud.center.querySelector(".jg-opt").focus();
   }
@@ -574,11 +745,11 @@
     const list = S.answers.filter(Boolean); if (!list.length) return null;
     const c = {}; let best = null;
     list.forEach(a => { c[a.k] = (c[a.k] || 0) + 1; if (!best || c[a.k] >= c[best]) best = a.k; });
-    return COMPASS[best];
+    return Object.assign({ key: best }, COMPASS[best]);
   }
 
   /* ---------- Cut-scene: the pod lands, Gal boards, lift-off ---------- */
-  function startCutscene() { S.mode = "cutscene"; S.cut = { t: 0, x: WORLDS[3].relicX + 54, y: -30, lift: false }; sfx.pod(); playMusic(""); hud.card.classList.remove("show"); $("#jgSkip").hidden = true; }
+  function startCutscene() { S.mode = "cutscene"; S.cut = { t: 0, x: WORLDS[3].relicX + 54, y: -30, lift: false }; sfx.pod(); playMusic(""); hud.card.classList.remove("show"); }
   function updateCutscene(dt) {
     const c = S.cut, p = S.p; c.t += dt;
     if (c.t < 1.6) c.y = lerp(-30, GROUND - 13, 1 - Math.pow(1 - c.t / 1.6, 3));
@@ -596,12 +767,13 @@
   }
 
   /* ---------- Boss: THE BUREAUCRAKEN ---------- */
-  const BOSS_HP = 220;
+  const BOSS_HP = 240;
+  const PHASES = [null, { name: "" }, { top: "Phase 2", name: "Red tape", sub: "It is getting organised." }, { top: "Phase 3", name: "The final audit", sub: "Everything must be signed. Twice." }];
   const stars = Array.from({ length: 90 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, z: 1 + (i % 3) }));
   function startBoss() {
     S.mode = "bossIntro"; S.introT = 0; root.classList.add("boss-mode"); hud.card.classList.remove("show");
-    S.ship = { x: W / 2, y: H - 30, hp: 5, inv: 0, cd: 0, rapid: 0, dbl: 0, missiles: 0, mcd: 3, alive: true };
-    S.boss = { x: W / 2, y: -70, hp: BOSS_HP, t: 0, fan: 2, ink: 3.2, ring: 5, flash: 0, drop: 5, dead: false, deadT: 0, blink: 0 };
+    S.ship = { x: W / 2, y: H - 30, hp: 2, inv: 0, cd: 0, rapid: 0, dbl: 0, missiles: 0, mcd: 3, alive: true };
+    S.boss = { x: W / 2, y: -70, hp: BOSS_HP, t: 0, fan: 2, ink: 3.2, ring: 5, flash: 0, drop: 5, dead: false, deadT: 0, blink: 0, phase: 1, spiral: 0, spA: 0, spOn: 0, dive: 7, diveT: 0 };
     S.shots = []; S.enemyShots = []; S.drops = []; particles = [];
     hud.boss.hidden = false; hud.bossBar.style.width = "100%"; renderHearts();
     banner("Final boss", "The Bureaucraken", "It feeds on teachers' time. Hold Space to fire.", 3.4); sfx.roar(); setTimeout(() => open && S.mode.startsWith("boss") && playMusic("boss"), 900);
@@ -611,7 +783,11 @@
     const s = S.ship, b = S.boss; stepStars(dt);
     if (S.mode === "bossIntro") { S.introT += dt; b.y = lerp(-70, 56, clamp(S.introT / 2.2, 0, 1)); moveShip(dt); if (S.introT > 2.6) S.mode = "boss"; return; }
     b.t += dt;
-    if (!b.dead) { b.x = W / 2 + Math.sin(b.t * .55) * 120; b.y = 56 + Math.sin(b.t * 1.3) * 7; }
+    if (!b.dead) {
+      const sp = [0, .55, .8, 1][b.phase];
+      if (b.diveT > 0) { b.diveT -= dt; const k = b.diveT > 1.6 ? 0 : b.diveT > .9 ? (1.6 - b.diveT) / .7 : b.diveT / .9; b.y = 56 + Math.sin(k * Math.PI / 2) * 72; if (b.diveT > 1.6) b.x += (b.diveX - b.x) * Math.min(1, dt * 4); }
+      else { b.x = W / 2 + Math.sin(b.t * sp) * 120; b.y = 56 + Math.sin(b.t * 1.3) * 7; }
+    }
     moveShip(dt);
     const fire = keys[" "] || keys.Enter || touch.drag;
     s.cd -= dt; s.rapid = Math.max(0, s.rapid - dt); s.dbl = Math.max(0, s.dbl - dt);
@@ -629,13 +805,26 @@
     S.shots = S.shots.filter(sh => !sh.dead && sh.y > -10 && sh.y < H + 10 && (!sh.missile || sh.life > 0));
     b.flash -= dt; b.blink -= dt;
     if (!b.dead && s.alive) {
-      const p2 = b.hp < BOSS_HP / 2;
-      b.fan -= dt; b.ink -= dt; b.ring -= dt; b.drop -= dt;
-      if (b.fan <= 0) { b.fan = p2 ? 1.25 : 1.7; for (let i = -2; i <= 2; i++) { const a = Math.PI / 2 + i * .32, v = p2 ? 88 : 70; S.enemyShots.push({ x: b.x, y: b.y + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "paper", r: Math.random() * 6 }); } sfx.paper(); }
-      if (b.ink < .5 && b.blink <= 0) b.blink = .5;
-      if (b.ink <= 0) { b.ink = p2 ? 2 : 2.6; const a0 = Math.atan2(s.y - b.y, s.x - b.x); for (let i = -1; i <= 1; i++) { const a = a0 + i * .14; S.enemyShots.push({ x: b.x, y: b.y + 8, vx: Math.cos(a) * 100, vy: Math.sin(a) * 100, k: "ink" }); } sfx.ink(); }
-      if (p2 && b.ring <= 0) { b.ring = 4; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + b.t; S.enemyShots.push({ x: b.x, y: b.y, vx: Math.cos(a) * 62, vy: Math.sin(a) * 62, k: "tape" }); } sfx.tape(); }
-      if (b.drop <= 0) { b.drop = 6 + Math.random() * 3; S.drops.push({ x: b.x, y: b.y + 30, type: ["rapid", "double", "missile"][Math.floor(Math.random() * 3)], t: 0 }); sfx.drop(); }
+      const ph = b.hp > BOSS_HP * 2 / 3 ? 1 : b.hp > BOSS_HP / 3 ? 2 : 3;
+      if (ph !== b.phase) { b.phase = ph; S.enemyShots = []; s.inv = Math.max(s.inv, 1.2); shake = .5; sfx.phase(); b.flash = .3; const P_ = PHASES[ph]; banner(P_.top, P_.name, P_.sub, 2.6); b.fan = 1.6; b.ink = 2; b.spiral = 1.5; b.dive = 4; }
+      b.fan -= dt; b.ink -= dt; b.drop -= dt; b.spiral -= dt; b.dive -= dt;
+      const paper = (n, spread, v) => { for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i - (n - 1) / 2) * spread; S.enemyShots.push({ x: b.x, y: b.y + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "paper", r: Math.random() * 6 }); } sfx.paper(); };
+      const ink = (n, v) => { const a0 = Math.atan2(s.y - b.y, s.x - b.x); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .15; S.enemyShots.push({ x: b.x, y: b.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "ink" }); } sfx.ink(); };
+      if (b.phase === 1) { // calm clerk: slow fans of forms
+        if (b.fan <= 0) { b.fan = 1.7; paper(5, .32, 68); }
+      } else if (b.phase === 2) { // red tape: wider fans, aimed ink, tape rings
+        if (b.fan <= 0) { b.fan = 1.5; paper(7, .26, 78); }
+        if (b.ink < .5 && b.blink <= 0) b.blink = .5;
+        if (b.ink <= 0) { b.ink = 2.3; ink(3, 105); }
+        if (b.spiral <= 0) { b.spiral = 4.2; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + b.t; S.enemyShots.push({ x: b.x, y: b.y, vx: Math.cos(a) * 58, vy: Math.sin(a) * 58, k: "tape" }); } sfx.tape(); }
+      } else { // the final audit: spiral bursts, aimed ink, and the stamp dive
+        if (b.spOn > 0) { b.spOn -= dt; if ((b.spT = (b.spT || 0) - dt) <= 0) { b.spT = .085; b.spA += .43; for (const o of [0, Math.PI]) S.enemyShots.push({ x: b.x, y: b.y + 6, vx: Math.cos(b.spA + o) * 66, vy: Math.sin(b.spA + o) * 66, k: "tape" }); } }
+        else if (b.spiral <= 0) { b.spiral = 3.4; b.spOn = 1.7; sfx.tape(); }
+        if (b.ink < .5 && b.blink <= 0) b.blink = .5;
+        if (b.ink <= 0) { b.ink = 2.6; ink(5, 110); }
+        if (b.dive <= 0 && b.spOn <= 0) { b.dive = 7.5; b.diveT = 2.6; b.diveX = clamp(s.x, 50, W - 50); sfx.roar(); }
+      }
+      if (b.drop <= 0) { b.drop = b.phase === 3 ? 5.5 : 6.5 + Math.random() * 2; S.drops.push({ x: b.x, y: b.y + 30, type: ["rapid", "double", "missile"][Math.floor(Math.random() * 3)], t: 0 }); sfx.drop(); }
     }
     for (const e of S.enemyShots) { e.x += e.vx * dt; e.y += e.vy * dt; if (e.r != null) e.r += dt * 8;
       const hr = e.k === "ink" ? 5 : 4; if (!e.harmless && s.alive && s.inv <= 0 && Math.abs(e.x - s.x) < hr && Math.abs(e.y - s.y) < hr) { e.dead = true; hurt(); } }
@@ -666,7 +855,7 @@
     if (Math.random() < .7) particles.push({ x: s.x + (Math.random() - .5) * 3, y: s.y + 6, vx: 0, vy: 50, life: .2, c: Math.random() < .5 ? "#ffb347" : "#fff3b0", g: 0 });
   }
   function hurt() {
-    const s = S.ship; if (S.boss.dead) return; s.hp--; s.inv = 1.3; shake = .3; sfx.hurt(); renderHearts();
+    const s = S.ship; if (S.boss.dead) return; s.hp--; s.inv = 1.5; shake = .3; sfx.hurt(); renderHearts();
     for (let i = 0; i < 12; i++) particles.push({ x: s.x, y: s.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, life: .4, c: "#ff6b6b", g: 0 });
     if (s.hp <= 0) { s.alive = false; sfx.boom(); for (let i = 0; i < 40; i++) particles.push({ x: s.x, y: s.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, life: .9, c: ["#ffb347", "#fff3b0", "#8c2a3f"][i % 3], g: 0 });
       setTimeout(gameOver, 1400); }
@@ -683,51 +872,62 @@
   function endScreen(won) {
     const secs = Math.round(S.playTime), base = S.score, bonus = [];
     if (won) {
-      bonus.push(["Hearts left", S.ship.hp * 500]);
-      if (S.ship.hp === 5) bonus.push(["No damage", 2000]);
-      if (S.gems === level.gems.length) bonus.push(["Every skill", 1500]);
-      bonus.push(["Time", Math.max(0, 3000 - secs * 10)]);
+      bonus.push(["Hearts", S.ship.hp * 1000]);
+      if (S.ship.hp === 2) bonus.push(["Flawless", 2000]);
+      if (S.gems === level.gems.length) bonus.push(["Every gem", 1500]);
+      bonus.push(["Speed", Math.max(0, 3000 - secs * 10)]);
     }
     const total = base + bonus.reduce((s, b) => s + b[1], 0); S.score = total; S.final = total;
     const rk = rankOf(total), cp = compass(), isBest = total > best;
     if (isBest) { best = total; try { localStorage.setItem("gy-best", String(total)); } catch {} }
     S.end = { won, rank: rk, compass: cp };
     postRun({ outcome: won ? "win" : "lose" });
-    const vault = won ? `<details class="jg-vault"><summary>Unlocked: 4 notes from Gal</summary><ol>${VAULT.map((v, i) => `<li><b>${WORLDS[i].relic.name}</b>${v}</li>`).join("")}</ol></details>` : "";
+    const tm = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
     centerPanel(`<div class="jg-panel jg-end ${won ? "win" : ""}">
-      <div class="jg-end-head">
-        <div class="jg-rank r-${rk.r}"><b>${rk.r}</b><span>${rk.t}</span></div>
-        <div><small>${won ? "Level complete" : "Game over"}</small><h2>${won ? "Bureaucracy defeated" : "The paperwork won this round"}</h2>
-        <p>${won ? "Teachers got their time back. That is the job, in one sentence." : `The Bureaucraken kept ${Math.max(1, Math.ceil(S.boss.hp / BOSS_HP * 100))}% of its forms. Failure is feedback: you now know its patterns.`}</p></div>
+      <header><small>${won ? "Level complete" : "Game over"}</small><h2>${won ? "Bureaucracy defeated" : "The paperwork won"}</h2></header>
+      <div class="jg-end-grid">
+        <div class="jg-end-left">
+          <div class="jg-rank r-${rk.r}" title="${rk.t}"><b>${rk.r}</b><span>${rk.t}</span></div>
+          <div class="jg-total"><b class="count" data-to="${total}">0</b><small>${isBest ? "New best" : "Best " + fmt(best)}</small></div>
+          <ul class="jg-icons">
+            <li title="Gems">${ico("gem")}${S.gems}/${level.gems.length}</li>
+            <li title="Relics">${ico("relic")}${S.relics.filter(Boolean).length}/4</li>
+            <li title="Time">${ico("clock")}${tm}</li>
+            ${won ? `<li title="Hearts left">${ico("heart")}${S.ship.hp}/2</li>` : ""}
+          </ul>
+          ${cp ? `<div class="jg-compass" title="${cp.line}">${ico(cp.key, "px c-ico")}<div><small>Your compass</small><b>${cp.name}</b></div></div>` : ""}
+        </div>
+        <div class="jg-end-right" id="jgRight">
+          <form class="jg-form" id="jgForm" autocomplete="off">
+            <div class="jg-row"><input id="jgName" maxlength="16" required placeholder="Your name" aria-label="Your name for the leaderboard"><button class="jg-btn" type="submit">Save</button></div>
+            <input id="jgIdea" maxlength="140" placeholder="One fix for education? (private)" aria-label="One thing you would fix in education, sent privately to Gal">
+            <p class="jg-err" id="jgErr" role="alert"></p>
+          </form>
+          <div class="jg-lb" id="jgLb"></div>
+        </div>
       </div>
-      <ul class="jg-stats">
-        <li><b class="count" data-to="${total}">0</b>score</li><li><b>${S.gems}/${level.gems.length}</b>skills</li><li><b>${S.relics.filter(Boolean).length}/4</b>relics</li><li><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</b>time</li>
-      </ul>
-      ${bonus.length ? `<p class="jg-bonus">${bonus.filter(b => b[1] > 0).map(b => `${b[0]} +${fmt(b[1])}`).join("&nbsp;&nbsp; ")}</p>` : ""}
-      <p class="jg-best">${isBest ? "New personal best." : `Your best: ${fmt(best)}`}</p>
-      ${cp ? `<div class="jg-compass"><small>Your education compass</small><b>${cp.name}</b><span>${cp.line}</span></div>` : ""}
-      ${vault}
-      <form class="jg-form" id="jgForm" autocomplete="off">
-        <label>Your name for the leaderboard<input id="jgName" maxlength="16" required placeholder="Name"></label>
-        <label>${won ? "Last question:" : "One question:"} what is the one thing you would fix in education?<textarea id="jgIdea" maxlength="300" rows="2" placeholder="Optional. Goes privately to Gal."></textarea></label>
-        <p class="jg-note">Your name and score appear publicly. Your answers go privately to Gal.</p>
-        <p class="jg-err" id="jgErr" role="alert"></p>
-        <div class="jg-actions"><button class="jg-btn" type="submit">Save my score</button>${won ? "" : `<button class="jg-btn ghost" type="button" id="jgRetry">Start again</button>`}</div>
-      </form>
-      <div class="jg-lb" id="jgLb" hidden></div>
-      <div class="jg-actions jg-after" id="jgAfter" hidden>
-        ${won ? `<button class="jg-btn" id="jgCardBtn" type="button">Download my victory card</button><a class="jg-btn ghost" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(location.origin)}">Share on LinkedIn</a>` : ""}
-        <a class="jg-btn ${won ? "ghost" : ""}" href="#contact" id="jgTalk">Start a conversation</a>
-        <button class="jg-btn ghost" id="jgAgain" type="button">${won ? "Play again" : "Start again"}</button>
-        <button class="jg-btn ghost" id="jgBack" type="button">Back to the site</button>
+      <div class="jg-actions">
+        <button class="jg-btn ghost" id="jgAgain" type="button">${won ? "Play again" : "Retry"}</button>
+        ${won ? `<button class="jg-btn ghost" id="jgVaultBtn" type="button">${ico("relic", "px b-ico")} Vault</button><button class="jg-btn ghost" id="jgCardBtn" type="button">My card</button>` : ""}
+        <a class="jg-btn" href="#contact" id="jgTalk">Contact Gal</a>
       </div>
     </div>`);
     countUp(hud.center.querySelector(".count"));
-    const f = $("#jgForm"); f.addEventListener("submit", e => { e.preventDefault(); submitScore(); });
-    const r = $("#jgRetry"); if (r) r.addEventListener("click", reset);
-    $("#jgTalk").addEventListener("click", close); $("#jgAgain").addEventListener("click", reset); $("#jgBack").addEventListener("click", close);
+    $("#jgForm").addEventListener("submit", e => { e.preventDefault(); submitScore(); });
+    $("#jgTalk").addEventListener("click", close); $("#jgAgain").addEventListener("click", reset);
     const cb = $("#jgCardBtn"); if (cb) cb.addEventListener("click", downloadCard);
-    setTimeout(() => { const n = $("#jgName"); if (n) { try { n.value = localStorage.getItem("gy-name") || ""; } catch {} n.focus(); } }, 400);
+    const vb = $("#jgVaultBtn"); if (vb) vb.addEventListener("click", () => { const box = $("#jgLb"); const showing = box.dataset.v === "1"; box.dataset.v = showing ? "" : "1";
+      box.innerHTML = showing ? (box.dataset.lb || "") : `<ol class="jg-vault">${VAULT.map((v, i) => `<li><img class="px" src="${relicImgs[i].on}" alt="">${v}</li>`).join("")}</ol>`; });
+    loadBoard(null);
+    setTimeout(() => { const n = $("#jgName"); if (n) { try { n.value = localStorage.getItem("gy-name") || ""; } catch {} if (!matchMedia("(pointer:coarse)").matches) n.focus(); } }, 400);
+  }
+  async function loadBoard(myId) {
+    const box = $("#jgLb"); if (!box) return;
+    try {
+      const d = await (await fetch("/api/leaderboard", { cache: "no-store" })).json();
+      const html = d.entries.length ? `<ol>${d.entries.slice(0, 5).map((e, i) => `<li class="${e.id === myId ? "me" : ""}"><span class="pos">${i + 1}</span><span class="nm">${esc(e.name)}</span><span class="rk r-${esc(e.rank || "C")}">${esc(e.rank || "")}</span><span class="sc">${fmt(e.score)}</span></li>`).join("")}</ol>` : `<p class="jg-empty">No scores yet. Be the first.</p>`;
+      box.dataset.lb = html; if (box.dataset.v !== "1") box.innerHTML = html;
+    } catch { box.innerHTML = ""; }
   }
   function countUp(el) { if (!el) return; const to = +el.dataset.to, t0 = performance.now(); (function f(now) { const k = Math.min(1, (now - t0) / 1200); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && open) requestAnimationFrame(f); })(t0); }
   function payload(extra) {
@@ -738,22 +938,16 @@
   function postRun(extra) { S.sent = true; fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload(extra)) }).catch(() => {}); }
   async function submitScore() {
     const name = $("#jgName").value.trim(), idea = $("#jgIdea").value.trim(), err = $("#jgErr"); err.textContent = "";
-    if (!name) { err.textContent = "Please type a name."; return; }
-    const btn = $("#jgForm button[type=submit]"); btn.disabled = true; btn.textContent = "Saving...";
+    if (!name) { err.textContent = "Type a name."; return; }
+    const btn = $("#jgForm button[type=submit]"); btn.disabled = true; btn.textContent = "...";
     try {
       const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload({ outcome: S.end.won ? "win" : "lose", name, idea, final: true })) });
       const d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not save. Try again.");
       try { localStorage.setItem("gy-name", name); } catch {}
       S.playerName = name; sfx.relic();
-      $("#jgForm").remove(); await showLeaderboard(d.id, d.place); $("#jgAfter").hidden = false; const first = $("#jgAfter .jg-btn"); first && first.focus();
-    } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = "Save my score"; }
-  }
-  async function showLeaderboard(myId, place) {
-    const box = $("#jgLb"); box.hidden = false; box.innerHTML = "<p>Loading the leaderboard...</p>";
-    try {
-      const d = await (await fetch("/api/leaderboard", { cache: "no-store" })).json();
-      box.innerHTML = `<h3>Leaderboard</h3><ol>${d.entries.map((e, i) => `<li class="${e.id === myId ? "me" : ""}"><span class="pos">${i + 1}</span><span class="nm">${esc(e.name)}</span><span class="rk r-${esc(e.rank || "C")}">${esc(e.rank || "")}</span><span class="sc">${fmt(e.score)}</span></li>`).join("")}</ol>${place > 10 ? `<p class="jg-place">You are number ${place}. Keep climbing.</p>` : ""}`;
-    } catch { box.innerHTML = "<p>The leaderboard is offline right now. Your score was saved.</p>"; }
+      $("#jgForm").innerHTML = `<p class="jg-saved">Saved${d.place ? `. You are #${d.place}` : ""}.</p>`;
+      $("#jgLb").dataset.v = ""; await loadBoard(d.id);
+    } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = "Save"; }
   }
   async function downloadCard() {
     const c = document.createElement("canvas"); c.width = 1200; c.height = 630; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
@@ -775,7 +969,9 @@
 
   function drawKraken(b, t) {
     const x = Math.round(b.x), y = Math.round(b.y), white = b.flash > 0, wob = b.dead ? Math.round((Math.random() - .5) * 4) : 0;
-    const body = white ? "#ffffff" : "#7b2d8e", shade = white ? "#ffffff" : "#5a1f6b", spot = white ? "#ffffff" : "#b45cc8", tent = white ? "#ffffff" : "#6a2580";
+    const PC = [null, ["#7b2d8e", "#5a1f6b", "#b45cc8", "#6a2580"], ["#9a2a6e", "#6b1d4d", "#e05aa0", "#82235c"], ["#b0262e", "#7a1a20", "#ff6a5a", "#8e1f28"]][b.phase || 1];
+    const body = white ? "#ffffff" : PC[0], shade = white ? "#ffffff" : PC[1], spot = white ? "#ffffff" : PC[2], tent = white ? "#ffffff" : PC[3];
+    if (b.diveT > 1.6) { ctx.globalAlpha = .25 + Math.sin(b.t * 30) * .15; R(b.diveX - 30, 0, 60, H, "#ff2a2a"); ctx.globalAlpha = 1; }
     for (let i = 0; i < 8; i++) { const bx = x - 28 + i * 8;
       for (let k = 0; k < 13; k++) { const sx = bx + Math.sin(t * 2.2 + i * .9 + k * .45) * k * .9 + wob, sy = y + 16 + k * 4, sz = Math.max(2, 7 - Math.floor(k / 2.2));
         R(sx - sz / 2, sy, sz, 4, tent); if (k % 2 === 0 && sz > 3) R(sx - 1, sy + 1, 2, 2, spot); }
@@ -825,6 +1021,7 @@
     else stepStars(dt);
     pressed = {};
     if (cardTimer > 0 && (cardTimer -= dt) <= 0) hud.card.classList.remove("show");
+    if (yearTimer > 0 && (yearTimer -= dt) <= 0) { $("#jgYear").classList.add("out"); }
     if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) hud.banner.classList.remove("show");
     for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; p.life -= dt; }
     particles = particles.filter(p => p.life > 0);
@@ -863,7 +1060,13 @@
   const hold = (el, k) => { const on = e => { e.preventDefault(); audio(); touch[k] = 1; if (k === "j") pressed.jump = true; }, off = () => (touch[k] = 0);
     el.addEventListener("pointerdown", on); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, off)); };
   hold($("#jgL"), "l"); hold($("#jgR"), "r"); hold($("#jgJ"), "j");
-  const toGame = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  const toGame = e => {
+    if (!rotated) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+    // container is rotated 90deg clockwise: local x = screen y, local y = viewport width - screen x
+    const lx = e.clientY, ly = innerWidth - e.clientX, sr = stage.getBoundingClientRect();
+    const left = sr.top, top = innerWidth - sr.right, w = sr.height, h = sr.width;
+    return [(lx - left) / w * W, (ly - top) / h * H];
+  };
   let dragOff = [0, 0];
   stage.addEventListener("pointerdown", e => { if (!S || !S.ship || !["boss", "bossIntro"].includes(S.mode) || e.target.closest("button,a")) return;
     const [x, y] = toGame(e); dragOff = [S.ship.x - x, S.ship.y - y]; touch.drag = true; touch.tx = S.ship.x; touch.ty = S.ship.y; stage.setPointerCapture(e.pointerId); });
@@ -871,36 +1074,44 @@
   ["pointerup", "pointercancel"].forEach(ev => stage.addEventListener(ev, () => (touch.drag = false)));
 
   /* ---------- Layout ---------- */
+  let rotated = false;
   function fit() {
-    const vw = innerWidth, vh = innerHeight; let s = Math.min(vw / W, vh / H);
-    if (s >= 2) s = Math.floor(s * 2) / 2;
+    let vw = innerWidth, vh = innerHeight;
+    rotated = vh > vw && matchMedia("(pointer:coarse)").matches;
+    root.classList.toggle("rotated", rotated);
+    const rot = $("#jgRot");
+    if (rotated) { [vw, vh] = [vh, vw]; rot.style.width = vw + "px"; rot.style.height = vh + "px"; } else { rot.style.width = ""; rot.style.height = ""; }
+    const touchUI = matchMedia("(pointer:coarse)").matches;
+    let s = Math.min(vw / W, vh / H); if (s >= 2) s = Math.floor(s * 2) / 2;
     stage.style.width = Math.floor(W * s) + "px"; stage.style.height = Math.floor(H * s) + "px"; stage.style.setProperty("--s", s);
-    root.classList.toggle("portrait", vh > vw * 1.1);
+    root.classList.toggle("touch", touchUI);
   }
   addEventListener("resize", () => open && fit());
+  if (screen.orientation) screen.orientation.addEventListener("change", () => open && setTimeout(fit, 120));
 
   /* ---------- Open / close ---------- */
   let built = false;
   async function openGame() {
     lastFocus = document.activeElement;
-    root.hidden = false; open = true; document.body.style.overflow = "hidden"; fit(); audio();
+    root.hidden = false; open = true; document.body.style.overflow = "hidden"; audio();
+    if (matchMedia("(pointer:coarse)").matches) { try { if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: "hide" }); if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch {} }
+    fit();
     try { await document.fonts.load("8px 'Press Start 2P'"); } catch {}
     if (!built) { buildBackgrounds(); built = true; }
     reset(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     $("#jgClose").focus();
     fetch("/api/leaderboard", { cache: "no-store" }).then(r => r.json()).then(d => { const e = d.entries && d.entries[0]; if (e && open) setTimeout(() => toast(`Top score: ${esc(e.name)}, ${fmt(e.score)}. Beat it.`, "#ff4fb8", true), 3200); }).catch(() => {});
   }
-  function close() { if (S && !S.sent && S.answers.some(Boolean)) { try { navigator.sendBeacon("/api/run", new Blob([JSON.stringify(payload({ outcome: "left" }))], { type: "application/json" })); } catch {} S.sent = true; } open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function close() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (S && !S.sent && S.answers.some(Boolean)) { try { navigator.sendBeacon("/api/run", new Blob([JSON.stringify(payload({ outcome: "left" }))], { type: "application/json" })); } catch {} S.sent = true; } open = false; stopMusic(); root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); keys = {}; touch.drag = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   $("#jgClose").addEventListener("click", close);
-  $("#jgSkip").addEventListener("click", e => { if (S.mode === "platform") { S.p.x = WORLDS[3].relicX - 50; S.cam = clamp(S.p.x - W * .4, 0, LEVEL_END - W); } e.currentTarget.blur(); });
-  const sfxBtn = $("#jgMute"), musBtn = $("#jgMusic");
-  const setBtns = () => { sfxBtn.textContent = sfxOn ? "Sound: on" : "Sound: off"; sfxBtn.setAttribute("aria-pressed", String(sfxOn)); musBtn.textContent = musOn ? "Music: on" : "Music: off"; musBtn.setAttribute("aria-pressed", String(musOn)); };
-  sfxBtn.addEventListener("click", () => { sfxOn = !sfxOn; try { localStorage.setItem("gy-sfx", sfxOn ? "1" : "0"); } catch {} if (audio()) sfxBus.gain.value = sfxOn ? 1 : 0; setBtns(); sfx.ui(); sfxBtn.blur(); });
-  musBtn.addEventListener("click", () => { musOn = !musOn; try { localStorage.setItem("gy-music", musOn ? "1" : "0"); } catch {} if (audio()) musBus.gain.setTargetAtTime(musOn ? .55 : 0, ac.currentTime, .05); setBtns(); sfx.ui(); musBtn.blur(); });
+  const sndBtn = $("#jgSound");
+  const setBtns = () => { const on = sfxOn || musOn; sndBtn.classList.toggle("off", !on); sndBtn.setAttribute("aria-pressed", String(on)); sndBtn.setAttribute("aria-label", on ? "Mute sound and music" : "Turn sound and music on"); };
+  sndBtn.addEventListener("click", () => { const on = !(sfxOn || musOn); sfxOn = musOn = on; try { localStorage.setItem("gy-sfx", on ? "1" : "0"); localStorage.setItem("gy-music", on ? "1" : "0"); } catch {}
+    if (audio()) { sfxBus.gain.value = on ? 1 : 0; musBus.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .05); } setBtns(); if (on) sfx.ui(); sndBtn.blur(); });
   setBtns();
   root.addEventListener("click", e => { if (e.target.closest(".jg-btn")) sfx.ui(); });
   $("#playBtn").addEventListener("click", openGame);
   $("#meeple").addEventListener("click", openGame);
   window.openJourney = openGame;
-  if (/[?&]debug/.test(location.search)) window.__journey = { get S() { return S; }, skipToBoss() { S.relics = [true, true, true, false]; renderRelics(); S.p.x = WORLDS[3].relicX - 2; }, keys: () => keys };
+  if (/[?&]debug/.test(location.search)) window.__journey = { get S() { return S; }, get level() { return level; }, skipToBoss() { S.relics = [true, true, true, false]; renderRelics(); S.p.x = WORLDS[3].relicX - 2; }, keys: () => keys };
 })();
