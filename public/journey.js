@@ -238,18 +238,36 @@
   /* Pixel icons for the questions, the compass and the summary */
   const IP = { K: "#140d10", P: "#ff8fc8", p: "#c75a96", R: "#ff4a5e", r: "#b02a3c", S: "#e3a98a", s: "#bf7f66", Y: "#f2d27a", y: "#b8862a", W: "#ffffff", C: "#7fd6e6", c: "#2a8fb0", G: "#5fd0ff", g: "#1f6f9e", B: "#2b2650" };
   const ICON_ART = {
-    architect: [".....KKKK....", "...KKPPPPKK..", "..KPPpPPpPPK.", ".KPpPPPPpPPPK", ".KPPPpPPPPpPK", "KPpPPPPpPPPPK", "KPPPpPPPPpPPK", ".KPPPPpPPPPK.", ".KPpPPPPpPPK.", "..KKPPPPKKK..", "....KsK......", "....KsK......", "....KKK......"],
-    mentor: ["..KK.....KK..", ".KRRK...KRRK.", "KRWRRK.KRRRRK", "KRWRRRKRRRRRK", "KRRRRRRRRRRRK", "KRRRRRRRRRRrK", ".KRRRRRRRRrK.", "..KRRRRRRrK..", "...KRRRRrK...", "....KRRrK....", ".....KrK.....", "......K......", "............."],
-    pragmatist: ["..KKKK.......", ".KSSSSK......", ".KSSsSK......", ".KSSSSK......", "..KSSK...KK..", "..KSSK..KSSK.", "..KSSKKKSSSSK", "..KSSSSSSsSSK", "..KSSSSSSSSSK", "..KSSSSSSSSK.", "...KKSSSSKK..", ".....KKKK....", "............."],
-    explorer: ["....KKKKK....", "..KKYYYYYKK..", ".KYYyKKKyYYK.", ".KYKCC.WWKYK.", "KYK.CCWWW.KYK", "KYK..CWW..KYK", "KYK..KYK..KYK", "KYK..RRC..KYK", "KYK.RRR.C.KYK", ".KYKRR..CKYK.", ".KYYyKKKyYYK.", "..KKYYYYYKK..", "....KKKKK...."],
     gem: [".....K.....", "....KGK....", "...KWGGK...", "..KWGGGgK..", ".KGGGGGggK.", "KGGGGGGgggK", ".KgGGGGggK.", "..KgGGggK..", "...KgggK...", "....KgK....", ".....K....."],
     relic: ["KKKKKKKKKK.", "KYYYYYYYYK.", "KYYyyyyYYKK", "KYYYYYYYYKY", ".KYYYYYYK.K", "..KYYYYK.K.", "...KYYKKK..", "....KYK....", "...KKYKK...", "..KYYYYYK..", "..KKKKKKK.."],
     clock: ["...KKKKK...", "..KWWWWWK..", ".KWWWKWWWK.", "KWWWWKWWWWK", "KWWWWKWWWWK", "KWWWWKKKWWK", "KWWWWWWWWWK", "KWWWWWWWWWK", ".KWWWWWWWK.", "..KWWWWWK..", "...KKKKK..."],
     heart: [".KK...KK.", "KRRK.KRRK", "KRWRKRRRK", "KRRRRRRRK", ".KRRRRRK.", "..KRRRK..", "...KRK...", "....K...."],
   };
-  const ICON = Object.fromEntries(Object.entries(ICON_ART).map(([k, rows]) => { const sp = sprite(rows, IP); return [k, sp.toDataURL()]; }));
-  const ICON_LABEL = { architect: "Mind: redesign the system", mentor: "Heart: people and relationships", pragmatist: "Strength: mastery and foundations", explorer: "Compass: freedom to explore" };
-  const ico = (k, cls = "px") => `<img class="${cls}" src="${ICON[k]}" alt="">`;
+  /* Theatre masks: one expression per answer, drawn on a shared base */
+  const MASK_BASE = ["...KKKKKKKKK...", "..KWWWWWWWWwK..", ".KWWWWWWWWWWwK.", ".KWWWWWWWWWWwK.", "KWWWWWWWWWWWWwK", "KWWWWWWWWWWWWwK", "KWWWWWWWWWWWWwK", "KWWWWWWWWWWWwwK", ".KWWWWWWWWWWwK.", ".KWWWWWWWWWWwK.", ".KWWWWWWWWWwwK.", "..KWWWWWWWWwK..", "...KWWWWWWwK...", "....KKWWwKK....", "......KKK......"];
+  const r = (y, a, b) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, y]);
+  const EYES = { open: [...r(5, 3, 5), ...r(5, 9, 11), [4, 4], [10, 4]], shut: [[4, 4], [10, 4], [3, 5], [5, 5], [9, 5], [11, 5]], wide: [...r(4, 3, 5), ...r(5, 3, 5), ...r(4, 9, 11), ...r(5, 9, 11)], narrow: [...r(5, 3, 5), ...r(5, 9, 11)] };
+  const MOODS = {
+    happy: { e: "shut", b: [[2, 3], [3, 2], [4, 2], [5, 3], [9, 3], [10, 2], [11, 2], [12, 3]], m: [...r(9, 4, 10), ...r(10, 5, 9), ...r(11, 6, 8)], c: { P: [[2, 7], [12, 7]] } },
+    sad: { e: "open", b: [[2, 3], [3, 3], [4, 2], [5, 2], [9, 2], [10, 2], [11, 3], [12, 3]], m: [...r(9, 6, 8), ...r(10, 5, 9), ...r(11, 4, 10)], c: { C: [[4, 6], [4, 7], [3, 8]] } },
+    angry: { e: "narrow", b: [[2, 2], [3, 2], [4, 3], [5, 3], [9, 3], [10, 3], [11, 2], [12, 2]], m: [...r(9, 4, 10), [4, 10], [6, 10], [8, 10], [10, 10], ...r(11, 4, 10)], c: { R: [[2, 7], [3, 7], [11, 7], [12, 7]] } },
+    calm: { e: "shut", b: [...r(2, 3, 5), ...r(2, 9, 11)], m: [...r(10, 5, 9)] },
+    surprised: { e: "wide", b: [[3, 2], [4, 1], [5, 2], [9, 2], [10, 1], [11, 2]], m: [...r(9, 6, 8), [5, 10], [9, 10], ...r(11, 6, 8)] },
+    worried: { e: "open", b: [[2, 3], [3, 3], [4, 2], [5, 2], [9, 2], [10, 2], [11, 3], [12, 3]], m: [[4, 10], [5, 9], [6, 10], [7, 9], [8, 10], [9, 9], [10, 10]] },
+    determined: { e: "narrow", b: [...r(3, 2, 5), ...r(3, 9, 12)], m: [...r(10, 4, 10), [4, 11], [10, 11]] },
+    sly: { e: "narrow", b: [[2, 3], [3, 2], [4, 2], [5, 2], ...r(3, 9, 12)], m: [...r(10, 4, 8), [9, 9], [10, 8]], c: { P: [[12, 7]] } },
+  };
+  for (const [k, m] of Object.entries(MOODS)) {
+    const g = MASK_BASE.map(row => row.split(""));
+    for (const [x, y] of [...EYES[m.e], ...m.b, ...m.m]) g[y][x] = "K";
+    for (const [col, pts] of Object.entries(m.c || {})) for (const [x, y] of pts) g[y][x] = col;
+    ICON_ART["mask_" + k] = g.map(row => row.join(""));
+  }
+  const MP = Object.assign({}, IP, { W: "#f4ecd8", w: "#c9b78f", P: "#ff8fb0", C: "#7fd6e6", R: "#ff4a5e" });
+  const ICON = Object.fromEntries(Object.entries(ICON_ART).map(([k, rows]) => [k, sprite(rows, k.startsWith("mask_") ? MP : IP).toDataURL()]));
+  const ICON_IMG = {}; for (const [k, src] of Object.entries(ICON)) { const im = new Image(); im.src = src; ICON_IMG[k] = im; }
+  const TYPE_MOOD = { architect: "determined", mentor: "happy", explorer: "surprised", pragmatist: "calm" };
+  const ico = (k, cls = "px") => k in TYPE_MOOD ? `<img class="${cls}" src="${ICON["mask_" + TYPE_MOOD[k]]}" alt="">` : `<img class="${cls}" src="${ICON[k]}" alt="">`;
 
   /* Wildlife sprites: [idle A, idle B, move] */
   const AP = { K: "#141018", k: "#2a2433", g: "#4a4458", Y: "#f2c94c", W: "#f4f4f4", w: "#cfd6e0", O: "#f08a2a", G: "#3f9a3a", L: "#7fd06a", P: "#ff4fb8", C: "#2ef2ff", B: "#8a8f9e", b: "#6a7080", R: "#c0403a" };
@@ -297,31 +315,31 @@
      Each option maps to one compass direction. */
   const QUESTIONS = [
     { q: "A student aces every test but has stopped asking questions. What worries you most?",
-      o: [ { t: "The system rewards answers, not questions. We built this.", k: "architect" },
-           { t: "No adult has noticed. Somewhere, a relationship went quiet.", k: "mentor" },
-           { t: "Not much yet. Curiosity follows competence; it will come back.", k: "pragmatist" },
-           { t: "They have learned that being wrong is costly. That is the real lesson.", k: "explorer" } ] },
+      o: [ { t: "The system rewards answers, not questions. We built this.", k: "architect", m: "angry" },
+           { t: "No adult has noticed. Somewhere, a relationship went quiet.", k: "mentor", m: "sad" },
+           { t: "Not much yet. Curiosity follows competence; it will come back.", k: "pragmatist", m: "calm" },
+           { t: "They have learned that being wrong is costly. That is the real lesson.", k: "explorer", m: "worried" } ] },
     { q: "You can change one thing about how school feels to students. What do you change?",
-      o: [ { t: "Choice: they decide what to learn and how.", k: "explorer" },
-           { t: "Progress: every student sees exactly how far they have come.", k: "pragmatist" },
-           { t: "Belonging: no student goes a day feeling invisible.", k: "mentor" },
-           { t: "Stakes: their work solves real problems for real people.", k: "architect" } ] },
+      o: [ { t: "Choice: they decide what to learn and how.", k: "explorer", m: "surprised" },
+           { t: "Progress: every student sees exactly how far they have come.", k: "pragmatist", m: "calm" },
+           { t: "Belonging: no student goes a day feeling invisible.", k: "mentor", m: "happy" },
+           { t: "Stakes: their work solves real problems for real people.", k: "architect", m: "determined" } ] },
     { q: "AI can now tutor every student, one to one. What becomes the teacher's main job?",
-      o: [ { t: "Coach: motivation, habits and the human bond.", k: "mentor" },
-           { t: "Designer: building the challenges and experiences AI cannot.", k: "architect" },
-           { t: "Provocateur: asking the questions that make students think for themselves.", k: "explorer" },
-           { t: "Still teaching. AI is a tool, not a revolution.", k: "pragmatist" } ] },
+      o: [ { t: "Coach: motivation, habits and the human bond.", k: "mentor", m: "happy" },
+           { t: "Designer: building the challenges and experiences AI cannot.", k: "architect", m: "determined" },
+           { t: "Provocateur: asking the questions that make students think for themselves.", k: "explorer", m: "sly" },
+           { t: "Still teaching. AI is a tool, not a revolution.", k: "pragmatist", m: "calm" } ] },
     { q: "Unlimited budget, one decision for a whole school system. What do you fund?",
-      o: [ { t: "Teachers: better pay, smaller classes, real time to prepare.", k: "mentor" },
-           { t: "Freedom: remove most mandatory curriculum and testing.", k: "explorer" },
-           { t: "Data: a system that shows every child's needs in real time.", k: "architect" },
-           { t: "Early years: everything that happens before age six.", k: "pragmatist" } ] },
+      o: [ { t: "Teachers: better pay, smaller classes, real time to prepare.", k: "mentor", m: "sad" },
+           { t: "Freedom: remove most mandatory curriculum and testing.", k: "explorer", m: "happy" },
+           { t: "Data: a system that shows every child's needs in real time.", k: "architect", m: "determined" },
+           { t: "Early years: everything that happens before age six.", k: "pragmatist", m: "worried" } ] },
   ];
   const COMPASS = {
-    architect: { name: "The Architect", line: "You fix learning by redesigning the system around it." },
+    architect: { name: "The Architect", line: "You see education as a system worth redesigning." },
     mentor: { name: "The Mentor", line: "You believe learning travels through relationships." },
-    explorer: { name: "The Explorer", line: "You believe people learn best when they are free to choose." },
-    pragmatist: { name: "The Pragmatist", line: "You believe mastery and strong foundations come first." },
+    explorer: { name: "The Explorer", line: "You trust learners to find their own way." },
+    pragmatist: { name: "The Pragmatist", line: "You build strong foundations before anything else." },
   };
   const VAULT = [
     "Curiosity is not a personality trait. It is what happens when a question is just hard enough.",
@@ -656,22 +674,39 @@
     const p = S.p;
     for (const a of level.animals) {
       a.t += dt; if (a.gone) continue;
-      if (a.state === "idle") {
-        if (Math.abs(p.x - a.x) < 40 && Math.abs(p.y - a.y) < 60) {
-          a.state = "flee"; a.face = p.x < a.x ? 1 : -1; const k = FLEE[a.type];
-          if (k === "fly") { a.vx = a.face * (50 + Math.random() * 30); a.vy = -70; sfx.flap(); }
-          if (k === "hop") { a.vx = a.face * 70; a.vy = -150; sfx.hop(); }
-          if (k === "slide") { a.vx = a.face * 150; }
-          if (k === "leap") { a.vx = a.face * 110; a.vy = -230; sfx.meow(); }
-        } else if (a.type === "penguin") { a.x += Math.sin(a.t * 1.3) * 6 * dt; a.face = Math.cos(a.t * 1.3) > 0 ? 1 : -1; }
+      const k = FLEE[a.type], near = Math.abs(p.x - a.x) < 38 && Math.abs(p.y - a.y) < 60;
+      if (a.state === "idle" || a.state === "wary") {
+        if (a.state === "wary") { a.face = p.x < a.x ? -1 : 1; a.wt -= dt; }               // watch the player
+        else if (a.type === "penguin") { a.x += Math.sin(a.t * 1.3) * 6 * dt; a.face = Math.cos(a.t * 1.3) > 0 ? 1 : -1; }
         else if (a.type === "pigeon" && Math.sin(a.t * .7) > .95) a.face *= -1;
+        if (near && (a.state === "idle" || a.wt < 0)) {
+          a.n = (a.n || 0) + 1; a.dir = p.x < a.x ? 1 : -1; a.face = a.dir;
+          if (a.n >= 3) {                                                                     // third time: gone for good
+            a.state = "flee"; const fast = Math.max(Math.abs(p.vx), SPEED) * 1.45;
+            if (k === "fly") { a.vx = a.dir * fast; a.vy = -80; sfx.flap(); }
+            if (k === "hop") { a.vx = a.dir * fast; a.vy = -150; sfx.hop(); }
+            if (k === "slide") { a.vx = a.dir * fast * 1.2; sfx.hop(); }
+            if (k === "leap") { a.vx = a.dir * fast; a.vy = -230; sfx.meow(); }
+          } else {                                                                            // back off a little
+            a.state = "back"; a.tx = a.x + a.dir * (30 + Math.random() * 12);
+            if (a.ground < GROUND) a.ground = GROUND;
+            a.vx = a.dir * (k === "slide" ? 110 : 85); a.vy = k === "fly" ? -110 : k === "slide" ? 0 : -120;
+            k === "fly" ? sfx.flap() : k === "leap" && a.n === 2 ? sfx.meow() : sfx.hop();
+          }
+        }
         continue;
       }
-      const k = FLEE[a.type];
-      if (k === "fly") { a.vy -= 60 * dt; a.vx += a.face * 40 * dt; }
+      if (a.state === "back") {
+        a.vy += (k === "fly" ? 380 : 520) * dt; a.x += a.vx * dt; a.y += a.vy * dt;
+        if (a.y >= a.ground) { a.y = a.ground; a.vy = 0; if (k === "hop" && (a.tx - a.x) * a.dir > 4) { a.vy = -110; sfx.hop(); } }
+        if ((a.tx - a.x) * a.dir <= 0 && a.y >= a.ground) { a.state = "wary"; a.wt = .55; a.vx = 0; }
+        if (near && a.n < 3 && Math.abs(p.x - a.x) < 14) a.vx = a.dir * Math.max(Math.abs(a.vx), Math.abs(p.vx) * 1.3);
+        continue;
+      }
+      if (k === "fly") { a.vy -= 60 * dt; a.vx += a.dir * 40 * dt; }
       else { a.vy += 520 * dt; }
       a.x += a.vx * dt; a.y += a.vy * dt;
-      if (k !== "fly" && a.y >= a.ground) { a.y = a.ground; if (k === "hop") { a.vy = -150; sfx.hop(); } else a.vy = 0; }
+      if (k !== "fly" && a.y >= a.ground) { a.y = a.ground; if (k === "hop") { a.vy = -150; sfx.hop(); } else if (k === "leap") { a.vy = -200; } else a.vy = 0; }
       if (a.x < S.cam - 60 || a.x > S.cam + W + 60 || a.y < -40) a.gone = true;
     }
   }
@@ -679,9 +714,14 @@
     for (const a of level.animals) { if (a.gone || a.x < cam - 20 || a.x > cam + W + 20) continue;
       const set = a.face > 0 ? ANIMSL : ANIMS, fr = set[a.type];
       let img = fr[0];
-      if (a.state === "flee") img = (FLEE[a.type] === "fly" ? (Math.floor(a.t * 12) % 2 ? fr[2] : fr[0]) : FLEE[a.type] === "slide" ? fr[2] : (a.y < a.ground - 1 ? fr[2] : fr[0]));
+      if (a.state === "back") img = FLEE[a.type] === "slide" ? fr[2] : a.y < a.ground - 1 ? fr[2] : fr[0];
+      else if (a.state === "flee") img = (FLEE[a.type] === "fly" ? (Math.floor(a.t * 12) % 2 ? fr[2] : fr[0]) : FLEE[a.type] === "slide" ? fr[2] : (a.y < a.ground - 1 ? fr[2] : fr[0]));
       else img = (a.type === "crow" || a.type === "pigeon") ? (Math.sin(a.t * 5 + a.x) > .6 ? fr[1] : fr[0]) : (Math.sin(a.t * 2 + a.x) > .7 ? fr[1] : fr[0]);
-      ctx.drawImage(img, Math.round(a.x - cam - img.width / 2), Math.round(a.y - img.height));
+      const ax = Math.round(a.x - cam - img.width / 2), ay = Math.round(a.y - img.height);
+      ctx.drawImage(img, ax, ay);
+      if (a.state === "wary") { const qx = Math.round(a.x - cam) - 1, qy = ay - 9 + (Math.floor(a.t * 3) % 2);
+        ctx.fillStyle = "#000"; ctx.fillRect(qx - 2, qy - 1, 7, 9); ctx.fillStyle = "#fff";
+        ctx.fillRect(qx, qy, 3, 1); ctx.fillRect(qx + 2, qy + 1, 1, 2); ctx.fillRect(qx + 1, qy + 3, 1, 2); ctx.fillRect(qx + 1, qy + 6, 1, 1); }
     }
   }
   function collectRelic(i) {
@@ -728,7 +768,7 @@
     S.mode = "question"; keys = {}; hud.card.classList.remove("show"); hud.banner.classList.remove("show"); sfx.card();
     const Q = QUESTIONS[i];
     centerPanel(`<div class="jg-panel jg-q" role="dialog" aria-label="A question from Gal"><small>${WORLDS[i].name} complete</small>
-      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}" title="${ICON_LABEL[o.k]}">${ico(o.k, "px q-ico")}<span>${o.t}</span></button>`).join("")}</div>
+      <h2>${Q.q}</h2><div class="jg-opts">${Q.o.map((o, k) => `<button class="jg-opt" data-k="${k}" >${ico("mask_" + o.m, "px q-ico")}<span>${o.t}</span></button>`).join("")}</div>
       <p class="hint">No right answer. +250 for thinking.</p></div>`);
     hud.center.querySelectorAll(".jg-opt").forEach(b => b.addEventListener("click", () => answer(i, +b.dataset.k)));
     hud.center.querySelector(".jg-opt").focus();
@@ -786,7 +826,10 @@
     if (!b.dead) {
       const sp = [0, .55, .8, 1][b.phase];
       if (b.diveT > 0) { b.diveT -= dt; const k = b.diveT > 1.6 ? 0 : b.diveT > .9 ? (1.6 - b.diveT) / .7 : b.diveT / .9; b.y = 56 + Math.sin(k * Math.PI / 2) * 72; if (b.diveT > 1.6) b.x += (b.diveX - b.x) * Math.min(1, dt * 4); }
-      else { b.x = W / 2 + Math.sin(b.t * sp) * 120; b.y = 56 + Math.sin(b.t * 1.3) * 7; }
+      else if (b.trans > 0) { b.trans -= dt; b.jx = (Math.random() - .5) * 2.4 * Math.min(1, b.trans * 2); b.y += (56 - b.y) * Math.min(1, dt * 4); } // phase change: hold, tremble
+      else { b.jx = 0; b.ramp = Math.min(1, (b.ramp ?? 1) + dt * .8); b.ph = (b.ph ?? 0) + dt * sp * b.ramp;
+        const tx = W / 2 + Math.sin(b.ph) * 120, ty = 56 + Math.sin(b.t * 1.3) * 7, k = Math.min(1, dt * 5);
+        b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; }
     }
     moveShip(dt);
     const fire = keys[" "] || keys.Enter || touch.drag;
@@ -806,7 +849,8 @@
     b.flash -= dt; b.blink -= dt;
     if (!b.dead && s.alive) {
       const ph = b.hp > BOSS_HP * 2 / 3 ? 1 : b.hp > BOSS_HP / 3 ? 2 : 3;
-      if (ph !== b.phase) { b.phase = ph; S.enemyShots = []; s.inv = Math.max(s.inv, 1.2); shake = .5; sfx.phase(); b.flash = .3; const P_ = PHASES[ph]; banner(P_.top, P_.name, P_.sub, 2.6); b.fan = 1.6; b.ink = 2; b.spiral = 1.5; b.dive = 4; }
+      if (ph !== b.phase) { b.phase = ph; b.trans = 1.1; b.ramp = 0; b.ph = Math.asin(clamp((b.x - W / 2) / 120, -1, 1)); b.diveT = 0; S.enemyShots = []; s.inv = Math.max(s.inv, 1.2); shake = .5; sfx.phase(); b.flash = .3; const P_ = PHASES[ph]; banner(P_.top, P_.name, P_.sub, 2.6); b.fan = 1.6; b.ink = 2; b.spiral = 1.5; b.dive = 4; }
+      if (b.trans > 0) { b.fan += dt; b.ink += dt; b.drop += dt; b.spiral += dt; b.dive += dt; } // attacks wait out the transition
       b.fan -= dt; b.ink -= dt; b.drop -= dt; b.spiral -= dt; b.dive -= dt;
       const paper = (n, spread, v) => { for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i - (n - 1) / 2) * spread; S.enemyShots.push({ x: b.x, y: b.y + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "paper", r: Math.random() * 6 }); } sfx.paper(); };
       const ink = (n, v) => { const a0 = Math.atan2(s.y - b.y, s.x - b.x); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .15; S.enemyShots.push({ x: b.x, y: b.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: "ink" }); } sfx.ink(); };
@@ -895,12 +939,11 @@
             <li title="Time">${ico("clock")}${tm}</li>
             ${won ? `<li title="Hearts left">${ico("heart")}${S.ship.hp}/2</li>` : ""}
           </ul>
-          ${cp ? `<div class="jg-compass" title="${cp.line}">${ico(cp.key, "px c-ico")}<div><small>Your compass</small><b>${cp.name}</b></div></div>` : ""}
+          ${cp ? `<div class="jg-compass" id="jgCompass"><canvas width="64" height="64" aria-hidden="true"></canvas><div class="cp-txt"><small>Your compass</small><b>${ico(cp.key, "px c-ico")}${cp.name}</b><p>${cp.line}</p></div></div>` : ""}
         </div>
         <div class="jg-end-right" id="jgRight">
           <form class="jg-form" id="jgForm" autocomplete="off">
             <div class="jg-row"><input id="jgName" maxlength="16" required placeholder="Your name" aria-label="Your name for the leaderboard"><button class="jg-btn" type="submit">Save</button></div>
-            <input id="jgIdea" maxlength="140" placeholder="One fix for education? (private)" aria-label="One thing you would fix in education, sent privately to Gal">
             <p class="jg-err" id="jgErr" role="alert"></p>
           </form>
           <div class="jg-lb" id="jgLb"></div>
@@ -913,6 +956,7 @@
       </div>
     </div>`);
     countUp(hud.center.querySelector(".count"));
+    if (cp) spinCompass($("#jgCompass"), cp.key);
     $("#jgForm").addEventListener("submit", e => { e.preventDefault(); submitScore(); });
     $("#jgTalk").addEventListener("click", close); $("#jgAgain").addEventListener("click", reset);
     const cb = $("#jgCardBtn"); if (cb) cb.addEventListener("click", downloadCard);
@@ -920,6 +964,42 @@
       box.innerHTML = showing ? (box.dataset.lb || "") : `<ol class="jg-vault">${VAULT.map((v, i) => `<li><img class="px" src="${relicImgs[i].on}" alt="">${v}</li>`).join("")}</ol>`; });
     loadBoard(null);
     setTimeout(() => { const n = $("#jgName"); if (n) { try { n.value = localStorage.getItem("gy-name") || ""; } catch {} if (!matchMedia("(pointer:coarse)").matches) n.focus(); } }, 400);
+  }
+  /* The compass: the needle hunts, slows, and settles on the player's type */
+  const DIRS = ["architect", "explorer", "mentor", "pragmatist"]; // N E S W
+  function spinCompass(box, key) {
+    const c = box.querySelector("canvas"), x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+    const target = DIRS.indexOf(key) * Math.PI / 2, T1 = 1.5, T2 = 3.4, t0 = performance.now();
+    let lastSector = -1, done = false;
+    const px = (a, b, col) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), 1, 1); };
+    const line = (x0, y0, x1, y1, col) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))); for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col); };
+    function angleAt(t) {
+      if (t < T1) return t * 9 + Math.sin(t * 7) * 1.8;                       // wild hunting
+      const start = T1 * 9 + Math.sin(T1 * 7) * 1.8, k = Math.min(1, (t - T1) / (T2 - T1));
+      const goal = start - (start % (Math.PI * 2)) + Math.PI * 2 + target;    // one more turn, then the target
+      const ease = 1 - Math.pow(1 - k, 3);
+      return start + (goal - start) * ease + Math.sin(k * 18) * .5 * (1 - k) * (1 - k);
+    }
+    function draw(now) {
+      if (!open || !box.isConnected) return;
+      const t = (now - t0) / 1000, a = angleAt(t), cx = 32, cy = 32;
+      x.clearRect(0, 0, 64, 64);
+      for (let i = 0; i < 360; i += 2) { const r = i * Math.PI / 180; px(cx + Math.cos(r) * 30, cy + Math.sin(r) * 30, "#000"); px(cx + Math.cos(r) * 29, cy + Math.sin(r) * 29, "#f2d27a"); px(cx + Math.cos(r) * 28, cy + Math.sin(r) * 28, "#b8862a"); }
+      x.fillStyle = "#0e1a2b"; x.beginPath(); x.arc(cx, cy, 27.5, 0, Math.PI * 2); x.fill();
+      for (let i = 0; i < 16; i++) { const r = i * Math.PI / 8; px(cx + Math.cos(r) * 26, cy + Math.sin(r) * 26, i % 4 ? "#3a4a66" : "#f2d27a"); }
+      DIRS.forEach((d, i) => { const im = ICON_IMG["mask_" + TYPE_MOOD[d]], r = i * Math.PI / 2 - Math.PI / 2, mx = cx + Math.cos(r) * 18, my = cy + Math.sin(r) * 18;
+        const lit = done && d === key; x.globalAlpha = done && !lit ? .35 : 1;
+        if (lit) { x.fillStyle = "#f2d27a55"; x.fillRect(Math.round(mx - 10), Math.round(my - 10), 20, 20); }
+        if (im.complete) x.drawImage(im, Math.round(mx - im.width / 2), Math.round(my - im.height / 2)); x.globalAlpha = 1; });
+      const r = a - Math.PI / 2, ex = cx + Math.cos(r) * 13, ey = cy + Math.sin(r) * 13, bx = cx - Math.cos(r) * 8, by = cy - Math.sin(r) * 8;
+      line(cx, cy, bx, by, "#dfe6f0"); line(cx, cy, ex, ey, "#ff4a5e"); line(cx + Math.cos(r + 1.57), cy + Math.sin(r + 1.57), ex, ey, "#b02a3c");
+      x.fillStyle = "#f2d27a"; x.fillRect(cx - 1, cy - 1, 3, 3); px(cx, cy, "#fff");
+      const sector = Math.floor(((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 2) + .5) % 4;
+      if (sector !== lastSector && !done) { lastSector = sector; sfx.tick(); }
+      if (t >= T2 && !done) { done = true; sfx.relic(); box.classList.add("on"); }
+      if (!done || t < T2 + .1) requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
   }
   async function loadBoard(myId) {
     const box = $("#jgLb"); if (!box) return;
@@ -937,11 +1017,11 @@
   }
   function postRun(extra) { S.sent = true; fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload(extra)) }).catch(() => {}); }
   async function submitScore() {
-    const name = $("#jgName").value.trim(), idea = $("#jgIdea").value.trim(), err = $("#jgErr"); err.textContent = "";
+    const name = $("#jgName").value.trim(), err = $("#jgErr"); err.textContent = "";
     if (!name) { err.textContent = "Type a name."; return; }
     const btn = $("#jgForm button[type=submit]"); btn.disabled = true; btn.textContent = "...";
     try {
-      const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload({ outcome: S.end.won ? "win" : "lose", name, idea, final: true })) });
+      const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload({ outcome: S.end.won ? "win" : "lose", name, final: true })) });
       const d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not save. Try again.");
       try { localStorage.setItem("gy-name", name); } catch {}
       S.playerName = name; sfx.relic();
@@ -968,7 +1048,7 @@
   }
 
   function drawKraken(b, t) {
-    const x = Math.round(b.x), y = Math.round(b.y), white = b.flash > 0, wob = b.dead ? Math.round((Math.random() - .5) * 4) : 0;
+    const x = Math.round(b.x + (b.jx || 0)), y = Math.round(b.y), white = b.flash > 0, wob = b.dead ? Math.round((Math.random() - .5) * 4) : 0;
     const PC = [null, ["#7b2d8e", "#5a1f6b", "#b45cc8", "#6a2580"], ["#9a2a6e", "#6b1d4d", "#e05aa0", "#82235c"], ["#b0262e", "#7a1a20", "#ff6a5a", "#8e1f28"]][b.phase || 1];
     const body = white ? "#ffffff" : PC[0], shade = white ? "#ffffff" : PC[1], spot = white ? "#ffffff" : PC[2], tent = white ? "#ffffff" : PC[3];
     if (b.diveT > 1.6) { ctx.globalAlpha = .25 + Math.sin(b.t * 30) * .15; R(b.diveX - 30, 0, 60, H, "#ff2a2a"); ctx.globalAlpha = 1; }
