@@ -15,10 +15,12 @@ window.DATA = {
       p: "Built the program, its curriculum and its teaching team, and serves as lead lecturer." },
     { y: "2019", t: "Founder, Edventure", o: "Second venture",
       p: "Backed by two investors and the Israeli Ministry of Education: a product that lets teachers create their own game-based learning." },
-    { y: "2022", t: "Co-founder, VIScool", o: "Education technology", big: true,
-      p: "Co-founded the company. Today I lead it as Chief Executive Officer." },
+    { y: "2023", t: "Vice President, VIScool", o: "Education startup, Israel",
+      p: "Vice President of an education startup founded in 2023." },
     { y: "2024", t: "Deputy Director", o: "IAC College of Animation", big: true,
-      p: "Co-leading the running of an academic institution: people, programs, operations and budgets." }
+      p: "Co-leading the running of an academic institution: people, programs, operations and budgets." },
+    { y: "2026", t: "Chief Executive Officer, WIScool GmbH", o: "Education-technology R&D, Vienna", big: true,
+      p: "Leading a research and development company in education technology, founded in Austria in 2026." }
   ],
   journey: {
     stages: [
@@ -28,9 +30,9 @@ window.DATA = {
       { y: "2017", t: "Game designer", p: "Learning games, story and board games. Teaching teachers to play with purpose.", coins: ["Game design", "Storytelling"] },
       { y: "2018", t: "Head of UX/UI", p: "Founded a study program and taught a generation of designers.", coins: ["Teaching", "Leadership"] },
       { y: "2019", t: "Edventure", p: "Second venture, backed by investors and the Ministry of Education.", coins: ["Fundraising", "Partnerships"] },
-      { y: "2022", t: "VIScool", p: "Co-founded the company I now lead as CEO.", coins: ["Strategy", "Capital markets"] },
+      { y: "2023", t: "VIScool", p: "Vice President of an education startup.", coins: ["Strategy", "Capital markets"] },
       { y: "2024", t: "IAC College", p: "Deputy Director. Running an institution from the inside.", coins: ["Operations", "Management"] },
-      { y: "Now", t: "Vienna", p: "Chief Executive Officer, looking at the next level.", coins: ["CEO", "Europe"] }
+      { y: "2026", t: "WIScool GmbH, Vienna", p: "Chief Executive Officer of an edtech R&D company in Austria.", coins: ["CEO", "R&D"] }
     ],
     end: {
       t: "Level complete",
