@@ -19,7 +19,7 @@ window.DATA = {
       p: "Vice President of an education startup founded in 2023." },
     { y: "2024", t: "Deputy Director", o: "IAC College of Animation", big: true,
       p: "Co-leading the running of an academic institution: people, programs, operations and budgets." },
-    { y: "2026", t: "Chief Executive Officer, WIScool GmbH", o: "Education-technology R&D, Vienna", big: true,
+    { y: "2026", t: "CEO & Managing Director (Geschäftsführer), WIScool GmbH", o: "Education-technology R&D, Vienna", big: true,
       p: "Leading a research and development company in education technology, founded in Austria in 2026." }
   ],
   journey: {
@@ -32,7 +32,7 @@ window.DATA = {
       { y: "2019", t: "Edventure", p: "Second venture, backed by investors and the Ministry of Education.", coins: ["Fundraising", "Partnerships"] },
       { y: "2023", t: "VIScool", p: "Vice President of an education startup.", coins: ["Strategy", "Capital markets"] },
       { y: "2024", t: "IAC College", p: "Deputy Director. Running an institution from the inside.", coins: ["Operations", "Management"] },
-      { y: "2026", t: "WIScool GmbH, Vienna", p: "Chief Executive Officer of an edtech R&D company in Austria.", coins: ["CEO", "R&D"] }
+      { y: "2026", t: "WIScool GmbH, Vienna", p: "CEO & Managing Director of an edtech R&D company in Austria.", coins: ["CEO", "R&D"] }
     ],
     end: {
       t: "Level complete",
